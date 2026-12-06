@@ -13,7 +13,7 @@
 ![Networks](https://img.shields.io/badge/EVM%20networks-2%2C590-1F7A5A)
 ![Languages](https://img.shields.io/badge/languages-11-6B4FBB)
 
-[Features](#features) · [Install](#install) · [Build](#build-from-source) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Security](SECURITY.md)
+[Why Lucid](#what-sets-lucid-apart) · [Features](#features) · [Install](#install) · [Build](#build-from-source) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Security](SECURITY.md)
 
 <br>
 
@@ -60,6 +60,34 @@ open one at a time. All of it runs on your machine.
 </td>
 </tr>
 </table>
+
+## What sets Lucid apart
+
+Most wallets ask you to trust them: their servers, their node, their simulation. Lucid is built so that you
+do not have to.
+
+| | The common approach | Lucid |
+|---|---|---|
+| **Your balance** | Read from one node, chosen by the wallet company | Read from several independent nodes, shown as verified only when they agree |
+| **Simulation** | Runs on the vendor's servers, or not at all | Runs on two independent nodes; if they disagree, you are told |
+| **Phishing check** | Often a lookup that sends the site you visit to a server | A bundled list checked on your machine, before the page even loads |
+| **Token and network logos** | Loaded from a CDN, which learns what you hold | Bundled with the extension |
+| **Hardware wallet signatures** | Used as the device returns them | Checked against the chosen account before anything is sent |
+| **When something fails** | An error code | The cause in plain words, and what to do next |
+| **Backend** | Company servers between you and the chain | None. No account, no analytics, no telemetry |
+
+## Built against how people actually lose money
+
+| The scam | How Lucid answers |
+|---|---|
+| 🎣 A fake site that copies a real dApp | Blocked before it loads, with a page that explains why |
+| ✍️ A signature that quietly drains the wallet | Simulation shows what leaves, what arrives and which permissions you grant; unlimited approvals are flagged |
+| 🧪 Address poisoning: a look-alike address planted in your history | A recipient that matches the start and end of an address you know, but not the middle, is flagged |
+| 🔁 A flood of approval pop-ups until you click "yes" | One window at a time, at most 3 requests waiting per site, duplicates merged |
+| 🔀 A site switching your network behind your back | Network changes need a connected site and your approval |
+| 📝 A recovery phrase written down wrong | Three words are checked before the wallet is created |
+| 🕳️ Old, forgotten unlimited approvals | Found across the full history, Permit2 included, with one-click revoke |
+| 📞 "Support" asking for your recovery phrase | The wallet tells you plainly: no real site or support team ever asks for it |
 
 ## Features
 
