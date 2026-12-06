@@ -596,5 +596,13 @@
   "hw.experimentalText": "먼저 적은 금액으로 시험하세요. Lucid는 서명을 쓰기 전에 선택한 계정에서 나온 것인지 확인하므로, 실수는 전송되지 않고 실패합니다.",
   "hw.steps": "Ledger를 연결해 잠금을 해제하고 Ethereum 앱을 연 뒤 연결을 누르세요.",
   "hw.derivation": "주소 방식",
-  "hw.connect": "연결"
+  "hw.connect": "연결",
+  "notify.confirmed": "거래가 확인되었습니다",
+  "notify.failed": "거래가 실패했습니다",
+  "notify.received": "{amount} 받음 · {account}",
+  "notify.receivedText": "{network}에서 받았습니다. Lucid를 열어 확인하세요.",
+  "notify.unexpected": "{account}에서 {amount}이(가) 나갔습니다",
+  "notify.unexpectedText": "{network}에서 나갔으며 Lucid가 보낸 것이 아닙니다. 다른 지갑에서 직접 보낸 것이 아니라면 남은 자금을 지금 새 지갑으로 옮기세요.",
+  "settings.notify": "알림",
+  "settings.notifyNote": "입금, 거래 확인, 예상치 못한 출금. 선택한 네트워크의 계정을 1분마다 확인합니다."
 }

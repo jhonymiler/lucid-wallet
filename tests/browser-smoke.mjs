@@ -127,6 +127,18 @@ try {
   await panel.shot('2-assets');
   console.log('ok verified balance:', bal.native.display, bal.native.status, '-', bal.native.diagnosis);
 
+  // Alerts: the first check records balances, the next one tells about money that arrived in between.
+  // Headless browsers keep no notifications, so the service worker's notifications.create is replaced to record them.
+  const worker = cdp(sw.webSocketDebuggerUrl);
+  await worker.eval(`globalThis.shown = []; chrome.notifications.create = async (id, o) => { shown.push({ id, ...o }); return id; }; true`);
+  await call('watchNow');
+  const gift = await rpc('eth_sendTransaction', [{ from: funder, to: me, value: '0x16345785d8a0000' }]); // 0.1 ETH
+  for (let i = 0; i < 50 && !(await rpc('eth_getTransactionReceipt', [gift])); i++) await sleep(200);
+  await call('watchNow');
+  const shown = await worker.eval('shown');
+  assert.ok(shown.some((n) => n.id.startsWith('received:1337:') && n.title.includes('0.1 ETH')), `no "received" notification: ${JSON.stringify(shown)}`);
+  console.log('ok notification for an incoming transfer');
+
   const bad = await call('prepareSend', { asset: 'native', to: other, amount: '5' });
   assert.equal(bad.preflight.ok, false);
   console.log('ok checklist blocks overspend:', bad.preflight.steps.filter((s) => s.status === 'fail').map((s) => s.detail).join(' | '));
@@ -152,6 +164,11 @@ try {
   assert.equal(act[0].hash, hash);
   assert.equal(act[0].status, 'success');
   console.log('ok sent from panel:', good.intent.title, hash);
+  await sleep(1500);
+  await call('watchNow');
+  const told = await worker.eval('shown');
+  assert.ok(told.some((n) => n.id.startsWith('tx:') && n.title === 'Transaction confirmed'), `no confirmation notification: ${JSON.stringify(told)}`);
+  console.log('ok notification when a sent transaction is confirmed');
 
   // dApp side: EIP-6963 discovery, connect and personal_sign through the confirmation window.
   const page = await openTab('http://127.0.0.1:8099/');

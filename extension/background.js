@@ -612,8 +612,10 @@ async function activityLog() {
   await Promise.all(list.filter((a) => a.status === 'pending' || a.status === 'replaced').map(async (a) => {
     const r = await rpc(a.chainId, 'eth_getTransactionReceipt', [a.hash]).catch(() => null);
     if (r) {
+      const was = a.status;
       a.status = r.status === '0x1' ? 'success' : 'failed';
       changed = true;
+      if (was === 'pending') notifyUser(`tx:${a.hash}`, tr(a.status === 'success' ? 'notify.confirmed' : 'notify.failed'), a.title);
     } else if (a.status === 'pending' && a.nonce != null) {
       // Its nonce is used and it has no receipt: another transaction (a replacement) took the slot.
       const used = await rpc(a.chainId, 'eth_getTransactionCount', [a.from, 'latest']).then(Number, () => -1);
@@ -623,6 +625,59 @@ async function activityLog() {
   if (changed) await store.set('activity', list);
   const nets = await networks();
   return list.map((a) => ({ ...a, explorer: nets.find((n) => n.id === a.chainId)?.explorer ?? null }));
+}
+
+// ---------- alerts: polled every minute while the browser runs, wallet locked or not; the user can turn them off ----------
+// Addresses are not secret in storage, so this needs no unlock. The RPC nodes already see these addresses.
+const WATCH_ACCOUNTS = 10; // shortcut: polls the first 10 accounts on the selected network only; add more networks if asked
+api.alarms.get('watch').then((a) => a ?? api.alarms.create('watch', { periodInMinutes: 1 }));
+api.alarms.onAlarm.addListener((a) => a.name === 'watch' && watch().catch((e) => console.warn('watch', e)));
+api.notifications?.onClicked.addListener((id) => {
+  api.notifications.clear(id);
+  api.windows.create({ url: api.runtime.getURL('panel.html?popup'), type: 'popup', width: 400, height: 680 });
+});
+
+async function notifyUser(id, title, message) {
+  if (!api.notifications || !(await store.get('notify', true))) return;
+  api.notifications.create(`${id}:${Date.now()}`, { type: 'basic', iconUrl: api.runtime.getURL('icon-128.png'), title, message });
+}
+
+async function watch() {
+  if (!(await store.get('notify', true))) return;
+  await ready;
+  const s = await current();
+  const log = await activityLog(); // also alerts when something this wallet sent is confirmed or fails
+  const accounts = s.accounts.slice(0, WATCH_ACCOUNTS);
+  if (!accounts.length) return;
+  const label = (a) => a.name ?? `${a.address.slice(0, 6)}…${a.address.slice(-4)}`;
+  const balances = await store.get('watchBalances', {});
+  const now = await rpcBatch(s.chainId, accounts.map((a) => ['eth_getBalance', [a.address, 'latest']])).catch(() => []);
+  accounts.forEach((a, i) => {
+    const key = `${s.chainId}:${a.address.toLowerCase()}`;
+    const prev = balances[key];
+    if (now[i] == null) return;
+    const after = BigInt(now[i]).toString();
+    balances[key] = { wei: after, at: Date.now() };
+    if (!prev) return; // first reading: nothing to compare with
+    const sent = log.some((x) => x.chainId === s.chainId && x.from.toLowerCase() === a.address.toLowerCase() && x.kind !== 'sign'
+      && (x.status === 'pending' || x.time >= prev.at - 120000));
+    const found = core.balance_alert(prev.wei, after, sent, !a.watch);
+    if (!found) return;
+    const { kind, amount } = JSON.parse(found);
+    const value = `${core.format_units(amount, s.net.decimals)} ${s.net.symbol}`;
+    notifyUser(`${kind}:${key}`, tr(`notify.${kind}`, { amount: value, account: label(a) }), tr(`notify.${kind}Text`, { network: s.net.name }));
+  });
+  await store.set('watchBalances', balances);
+  // Tokens of the user's list, from Transfer logs. Only recent ones: a token added to the list is scanned from the start.
+  if (!((await store.get('tokens', {}))[s.chainId] ?? []).length) return;
+  for (const a of accounts) {
+    const key = `${s.chainId}:${a.address.toLowerCase()}`;
+    const before = new Set(((await store.get('inbox', {}))[key]?.items ?? []).map((x) => x.hash));
+    const items = await scanIncoming({ chainId: s.chainId, address: a.address }).catch(() => []);
+    for (const x of items.filter((y) => !before.has(y.hash) && y.time > Date.now() - 10 * 60000)) {
+      notifyUser(`token:${x.hash}`, tr('notify.received', { amount: x.amount, account: label(a) }), tr('notify.receivedText', { network: s.net.name }));
+    }
+  }
 }
 
 // ---------- prices: approximate USD from the public DefiLlama API (no key) ----------
@@ -967,6 +1022,10 @@ const handlers = {
   async setUseIndexer({ on }) {
     await store.set('useIndexer', !!on);
   },
+  async setNotify({ on }) {
+    await store.set('notify', !!on);
+  },
+  watchNow: () => watch(), // the alarm's check, on demand (tests)
   async setLockMinutes({ minutes }) {
     if (!LOCK_CHOICES.includes(minutes)) throw new Error('Unknown lock time.'); // programming error
     await store.set('lockMinutes', minutes);
@@ -1068,7 +1127,7 @@ const handlers = {
       accounts: s.accounts.map((a) => ({ ...a, imported: imported(a) })), account: s.account && { ...s.account, imported: imported(s.account) },
       imported: imported(s.account), canDerive: !!k?.wallets.some((w) => !isKey(w.secret)),
       lockMinutes: await store.get('lockMinutes', LOCK_MINUTES), lockChoices: LOCK_CHOICES, uiMode: await store.get('uiMode', 'panel'), showPrices: await store.get('showPrices', true),
-      useIndexer: await store.get('useIndexer', true), indexer: !!BLOCKSCOUT[s.chainId] };
+      useIndexer: await store.get('useIndexer', true), notify: await store.get('notify', true), indexer: !!BLOCKSCOUT[s.chainId] };
   },
   async generate({ entropyHex = '', words = 12 }) {
     await ready;

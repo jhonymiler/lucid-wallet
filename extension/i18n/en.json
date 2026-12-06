@@ -596,5 +596,13 @@
   "hw.experimentalText": "Try it first with a small amount. Lucid checks that every signature comes from the chosen account before using it, so a mistake fails instead of sending.",
   "hw.steps": "Plug in the Ledger, unlock it, open the Ethereum app, then press Connect.",
   "hw.derivation": "Address scheme",
-  "hw.connect": "Connect"
+  "hw.connect": "Connect",
+  "notify.confirmed": "Transaction confirmed",
+  "notify.failed": "Transaction failed",
+  "notify.received": "Received {amount} · {account}",
+  "notify.receivedText": "On {network}. Open Lucid to see it.",
+  "notify.unexpected": "{amount} left {account}",
+  "notify.unexpectedText": "On {network}, and Lucid did not send it. If you did not send it from another wallet, move your remaining funds to a new wallet now.",
+  "settings.notify": "Notifications",
+  "settings.notifyNote": "Funds received, confirmations and unexpected withdrawals. Checks your accounts on the selected network every minute."
 }

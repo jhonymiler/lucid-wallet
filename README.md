@@ -87,6 +87,7 @@ do not have to.
 | 🔀 A site switching your network behind your back | Network changes need a connected site and your approval |
 | 📝 A recovery phrase written down wrong | Three words are checked before the wallet is created |
 | 🕳️ Old, forgotten unlimited approvals | Found across the full history, Permit2 included, with one-click revoke |
+| 🚨 A leaked key being used to drain the account | An alert as soon as money leaves without Lucid sending it, telling you to move the rest |
 | 📞 "Support" asking for your recovery phrase | The wallet tells you plainly: no real site or support team ever asks for it |
 
 ## Features
@@ -103,6 +104,7 @@ do not have to.
 | **Backup check** | You confirm three words of your recovery phrase before any money depends on it |
 | **Keyring** | Several recovery phrases, private keys and watch-only accounts side by side |
 | **Ledger** <sup>experimental</sup> | Signing over WebHID; every signature is checked against the account before it is used |
+| **Notifications** | Funds received, transactions confirmed or failed, and an alert when money leaves an account without Lucid sending it |
 | **Speed up and cancel** | Replace a stuck transaction with correctly priced fees |
 | **Tokens and history** | Tokens with a balance appear on their own; full history from Blockscout (optional) |
 | **2,590 EVM networks** | From the public chain registry, plus testnets and local nodes (Ganache, Anvil, Hardhat) |
@@ -118,6 +120,7 @@ do not have to.
 - Phishing checks run against a bundled list: the sites you visit are never sent anywhere.
 - Token and network logos are bundled: opening the wallet never tells a server what you hold.
 - USD prices (DefiLlama) and full history (Blockscout) are optional and can be turned off in Settings.
+- Notifications check your accounts on the selected network once a minute, through the same public nodes; they can be turned off too.
 
 ## Install
 

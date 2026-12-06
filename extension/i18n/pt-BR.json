@@ -596,5 +596,13 @@
   "hw.experimentalText": "Teste primeiro com um valor pequeno. A Lucid confere se cada assinatura veio da conta escolhida antes de usá-la, então um erro falha em vez de enviar.",
   "hw.steps": "Conecte a Ledger, desbloqueie, abra o app Ethereum e toque em Conectar.",
   "hw.derivation": "Esquema de endereços",
-  "hw.connect": "Conectar"
+  "hw.connect": "Conectar",
+  "notify.confirmed": "Transação confirmada",
+  "notify.failed": "A transação falhou",
+  "notify.received": "Recebido {amount} · {account}",
+  "notify.receivedText": "Na rede {network}. Abra a Lucid para ver.",
+  "notify.unexpected": "Saíram {amount} de {account}",
+  "notify.unexpectedText": "Na rede {network}, e não foi a Lucid que enviou. Se você não enviou de outra carteira, mova agora o que sobrou para uma carteira nova.",
+  "settings.notify": "Notificações",
+  "settings.notifyNote": "Valores recebidos, confirmações e saídas inesperadas. Confere suas contas na rede selecionada a cada minuto."
 }

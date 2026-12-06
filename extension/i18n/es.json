@@ -596,5 +596,13 @@
   "hw.experimentalText": "Pruébalo primero con un monto pequeño. Lucid comprueba que cada firma venga de la cuenta elegida antes de usarla, así que un error falla en vez de enviar.",
   "hw.steps": "Conecta el Ledger, desbloquéalo, abre la app Ethereum y pulsa Conectar.",
   "hw.derivation": "Esquema de direcciones",
-  "hw.connect": "Conectar"
+  "hw.connect": "Conectar",
+  "notify.confirmed": "Transacción confirmada",
+  "notify.failed": "La transacción falló",
+  "notify.received": "Recibido {amount} · {account}",
+  "notify.receivedText": "En {network}. Abre Lucid para verlo.",
+  "notify.unexpected": "Salieron {amount} de {account}",
+  "notify.unexpectedText": "En {network}, y no lo envió Lucid. Si no lo enviaste desde otra billetera, mueve ahora tus fondos restantes a una billetera nueva.",
+  "settings.notify": "Notificaciones",
+  "settings.notifyNote": "Fondos recibidos, confirmaciones y retiros inesperados. Revisa tus cuentas en la red seleccionada cada minuto."
 }

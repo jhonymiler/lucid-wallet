@@ -596,5 +596,13 @@
   "hw.experimentalText": "请先用小额测试。Lucid 在使用每个签名前都会核对它是否来自所选账户，因此出错时会失败而不会发送。",
   "hw.steps": "连接 Ledger 并解锁，打开 Ethereum 应用，然后点击连接。",
   "hw.derivation": "地址派生方式",
-  "hw.connect": "连接"
+  "hw.connect": "连接",
+  "notify.confirmed": "交易已确认",
+  "notify.failed": "交易失败",
+  "notify.received": "已收到 {amount} · {account}",
+  "notify.receivedText": "在 {network} 上。打开 Lucid 查看。",
+  "notify.unexpected": "{amount} 已从 {account} 转出",
+  "notify.unexpectedText": "在 {network} 上，且不是 Lucid 发送的。如果不是你从其他钱包发送的，请立即将剩余资金转移到新钱包。",
+  "settings.notify": "通知",
+  "settings.notifyNote": "收款、确认和意外转出。每分钟检查所选网络上的账户。"
 }
