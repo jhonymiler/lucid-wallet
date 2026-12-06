@@ -63,7 +63,7 @@ open one at a time. All of it runs on your machine.
 
 ## Features
 
-| | |
+| Feature | What it does |
 |---|---|
 | **Transaction simulation** | Balance changes and permission grants before you sign, compared across two independent nodes |
 | **Readable intent** | Calldata, EIP-712 typed data and messages translated into plain words, with a risk level |
