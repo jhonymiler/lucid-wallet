@@ -1,0 +1,15 @@
+core/target/
+extension/pkg/
+extension/networks.json
+extension/tokenlist.json
+extension/logos/
+extension/phishing.txt
+extension/phishing.json
+CLAUDE.local.md
+.claude/settings.local.json
+# Working notes and design sources: kept locally, not published.
+Infos.md
+docs/PLAN.md
+docs/FEATURE_GAP.md
+docs/UI_SPEC.md
+docs/*-preview.html

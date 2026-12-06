@@ -1,0 +1,184 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="88" alt="Lucid logo">
+
+# Lucid
+
+**The self-custody wallet that explains what you sign, verifies what it shows<br>and tells you why something failed.**
+
+[![Release](https://img.shields.io/github/v/release/jhonymiler/lucid-wallet?include_prereleases&color=FF793D&label=release)](https://github.com/jhonymiler/lucid-wallet/releases)
+[![License](https://img.shields.io/badge/license-Apache%202.0-2F2A26)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
+![Rust core](https://img.shields.io/badge/core-Rust%20%E2%86%92%20WASM-B7410E?logo=rust&logoColor=white)
+![Networks](https://img.shields.io/badge/EVM%20networks-2%2C590-1F7A5A)
+![Languages](https://img.shields.io/badge/languages-11-6B4FBB)
+
+[Features](#features) · [Install](#install) · [Build](#build-from-source) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Security](SECURITY.md)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero-light.png" alt="Lucid screens: assets verified by 3 of 3 sources, account activity, and a phishing site blocked" width="100%">
+</picture>
+
+<sub>Watch-only view of a public address on Ethereum mainnet. Lucid needs no key to show you an account.</sub>
+
+</div>
+
+> [!WARNING]
+> Lucid is **experimental and has not been audited**. Use it only with amounts you can afford to lose.
+
+## Why Lucid
+
+Most wallet losses do not come from broken cryptography. They come from a signature nobody understood, a site
+that looked real, an address copied from history or a balance shown by a node that was wrong. Lucid is built
+around those failures.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🔍 Explains
+`approve(0x7a25…, 0xffff…)` becomes *"Unlimited USDC allowance: this contract can move your current and
+future USDC."* Transactions are simulated before you sign, so you see what leaves and what arrives.
+
+</td>
+<td width="33%" valign="top">
+
+### ✅ Verifies
+Balances come from several independent RPC nodes and are marked verified only when they agree. Simulations
+run on two nodes. A divergent source is named, not trusted.
+
+</td>
+<td width="33%" valign="top">
+
+### 🛡️ Protects
+Known phishing sites are blocked before they load, look-alike addresses are flagged and approval windows
+open one at a time. All of it runs on your machine.
+
+</td>
+</tr>
+</table>
+
+## Features
+
+| | |
+|---|---|
+| **Transaction simulation** | Balance changes and permission grants before you sign, compared across two independent nodes |
+| **Readable intent** | Calldata, EIP-712 typed data and messages translated into plain words, with a risk level |
+| **Pre-send checklist** | Recipient checksum, network, balance, fee and pending queue checked before anything is signed |
+| **Verified balances** | Up to 10 RPC nodes asked, 3 kept; a balance is verified only when the sources agree |
+| **Phishing protection** | MetaMask's public list, enforced locally with `declarativeNetRequest` before the page loads |
+| **Address poisoning warning** | A recipient that looks like one of your known addresses, but is not, is flagged |
+| **Permissions center** | ERC-20, NFT and Permit2 approvals found across the full history, with one-click revoke |
+| **Backup check** | You confirm three words of your recovery phrase before any money depends on it |
+| **Keyring** | Several recovery phrases, private keys and watch-only accounts side by side |
+| **Ledger** <sup>experimental</sup> | Signing over WebHID; every signature is checked against the account before it is used |
+| **Speed up and cancel** | Replace a stuck transaction with correctly priced fees |
+| **Tokens and history** | Tokens with a balance appear on their own; full history from Blockscout (optional) |
+| **2,590 EVM networks** | From the public chain registry, plus testnets and local nodes (Ganache, Anvil, Hardhat) |
+| **11 languages** | English, Português, Español, Français, Deutsch, Italiano, Türkçe, Русский, 日本語, 한국어, 简体中文 |
+| **Side panel or popup** | Keep the wallet open next to the dApp, or use a classic popup. <kbd>Ctrl</kbd>+<kbd>K</kbd> opens a command palette |
+
+## Privacy by design
+
+> [!NOTE]
+> Lucid has **no backend**. It talks directly to public blockchain nodes, and to nothing else unless you choose to.
+
+- No account, no analytics, no telemetry.
+- Phishing checks run against a bundled list: the sites you visit are never sent anywhere.
+- Token and network logos are bundled: opening the wallet never tells a server what you hold.
+- USD prices (DefiLlama) and full history (Blockscout) are optional and can be turned off in Settings.
+
+## Install
+
+> [!TIP]
+> Store listings are on the way. Until then, install the release package in developer mode.
+
+1. Download `lucid-wallet-v0.1.0.zip` from the [latest release](https://github.com/jhonymiler/lucid-wallet/releases/latest) and unzip it.
+2. Load it in your browser:
+
+<details>
+<summary><b>Chrome, Brave, Edge, Opera, Vivaldi</b></summary>
+
+<br>
+
+Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select the unzipped
+folder. Click the toolbar icon, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, to open the wallet.
+
+</details>
+
+<details>
+<summary><b>Firefox 128+</b></summary>
+
+<br>
+
+Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select `manifest.json` in
+the unzipped folder. Firefox asks you to grant site access in the add-on settings so dApps can see the wallet.
+
+</details>
+
+## Build from source
+
+Requirements: Rust (stable) with the `wasm32-unknown-unknown` target, `wasm-pack`, Node.js 22+ and ImageMagick.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-pack
+./scripts/build.sh   # builds the core into extension/pkg and fetches networks, tokens and the phishing list
+```
+
+Then load the `extension/` folder as described in [Install](#install).
+
+<details>
+<summary><b>Tests</b></summary>
+
+<br>
+
+```sh
+cd core && cargo test                          # unit tests of the Rust core
+node tests/ganache-e2e.mjs                     # WASM core against a local node
+node tests/browser-smoke.mjs                   # drives the extension in headless Brave/Chromium
+SHOTS=/tmp/shots node tests/browser-smoke.mjs  # same, saving screenshots
+```
+
+The end-to-end and smoke tests need Ganache or Anvil on `127.0.0.1:8545` with funded, unlocked accounts.
+The smoke test takes a browser binary as its first argument (default `brave-browser`).
+
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+<br>
+
+| Path | What |
+|---|---|
+| [`core/`](core) | Rust crate: vault, signing, intent, simulation, phishing, diagnostics. Compiles to WASM |
+| [`extension/`](extension) | Manifest V3 extension in plain JavaScript modules, no bundler |
+| [`scripts/`](scripts) | Build and data refresh scripts |
+| [`tests/`](tests) | End-to-end and headless-browser tests |
+| [`docs/`](docs) | [Architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [post-quantum notes](docs/POST_QUANTUM.md) |
+
+</details>
+
+## Security model
+
+- **Encrypted keyring.** Recovery phrases and keys are stored only encrypted, with Argon2id (64 MiB, 3 passes)
+  and XChaCha20-Poly1305. While unlocked they live in session memory, and the wallet locks itself after
+  15 minutes by default.
+- **One owner of keys.** Signing happens only in the background service worker. Web pages cannot reach the
+  wallet API; dApps go through a provider that asks you in a separate window.
+- **Refused by design.** `eth_sign` is disabled, and typed data for a different chain id is rejected.
+- **Plays well with others.** Lucid announces itself with EIP-6963 and sets `window.ethereum` only if no other
+  wallet owns it.
+
+> [!IMPORTANT]
+> Nobody from Lucid will ever ask for your recovery phrase. Anyone who has it can take everything in the wallet.
+
+Found a vulnerability? Please report it privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Lucid is released under the [Apache License 2.0](LICENSE).
