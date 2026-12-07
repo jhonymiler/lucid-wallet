@@ -420,6 +420,16 @@ async function sendView(body, setFooter, pre) {
   };
   to.addEventListener('input', syncWho);
   syncWho();
+  // A payment link pasted (or scanned) into the recipient fills the whole form, reference included.
+  const linkOut = h('div');
+  to.addEventListener('input', async () => {
+    const v = to.value.trim();
+    if (!/^ethereum:/i.test(v)) return;
+    try {
+      const link = await call('readPaymentLink', { uri: v });
+      if (link && to.value.trim() === v) show('send', link);
+    } catch (e) { fill(linkOut, errorBox(e)); }
+  });
   const amount = h('input', { placeholder: '0.00', inputmode: 'decimal', value: pre.amount ?? '' });
   const availLine = h('small');
   const max = h('button', { class: 'link', onclick: () => { amount.value = avail(asset.value) ?? ''; } }, t('send.max'));
@@ -437,6 +447,8 @@ async function sendView(body, setFooter, pre) {
       h('label', { class: 'field' }, t('send.asset'), asset),
       h('label', { class: 'field' }, t('send.recipient'), to, who,
         h('datalist', { id: listId }, known.map((k) => h('option', { value: k.address, label: k.name })))),
+      linkOut,
+      pre.reference ? notice('good', 'check', t('send.linkTitle', { ref: pre.reference }), t('send.linkText')) : null,
       h('label', { class: 'field' }, t('send.amount'), amount),
       h('div', { class: 'row between' }, availLine, max)),
     out,
@@ -447,7 +459,7 @@ async function sendView(body, setFooter, pre) {
       review.disabled = true;
       review.textContent = t('send.checking');
       out.replaceChildren();
-      const form = { asset: asset.value, to: to.value.trim(), amount: amount.value.trim() };
+      const form = { asset: asset.value, to: to.value.trim(), amount: amount.value.trim(), reference: pre.reference };
       try {
         const prep = await call('prepareSend', form);
         show('review', { prep, title: t('send.review'), back: () => show('send', form) });
@@ -855,11 +867,16 @@ async function receiveView(body) {
     h('div', { class: 'receive' }, canvas,
       h('strong', {}, accountLabel(a)),
       h('div', { class: 'message mono' }, a.address),
-      h('button', { class: 'btn primary full', onclick: () => copy(a.address) }, icon('copy'), t('account.copy'))),
+      h('button', { class: 'btn primary full', onclick: () => copy(a.address) }, icon('copy'), t('account.copy')),
+      h('button', { class: 'btn full', onclick: () => show('requestNew') }, icon('plus'), t('receive.request'))),
     notice('warn', 'alert', t('receive.networkTitle', { network: st.network.name }), t('receive.networkText', { network: st.network.name, symbol: st.network.symbol })),
     h('p', { class: 'center' }, h('small', {}, t('receive.exchangeHint', { network: st.network.name }))),
     a.watch ? notice('', 'eye', t('watch.badge'), t('receive.watchText')) : null);
-  const { size, bits } = await call('qr', { text: a.address });
+  await drawQr(canvas, a.address);
+}
+
+async function drawQr(canvas, text) {
+  const { size, bits } = await call('qr', { text });
   const scale = 6, quiet = 4, px = (size + quiet * 2) * scale;
   canvas.width = canvas.height = px;
   const g = canvas.getContext('2d');
@@ -867,6 +884,125 @@ async function receiveView(body) {
   g.fillRect(0, 0, px, px);
   g.fillStyle = '#000';
   for (let i = 0; i < bits.length; i++) if (bits[i] === '1') g.fillRect(((i % size) + quiet) * scale, (Math.floor(i / size) + quiet) * scale, scale, scale);
+}
+
+// ---------- payment requests, Pix style: one address, each request found by its reference, exact amount or code ----------
+const REQUEST_STATUS = {
+  open: ['', 'clock', 'request.status.open'], expired: ['warn', 'clock', 'request.status.expired'], paid: ['good', 'check', 'request.status.paid'],
+  late: ['warn', 'check', 'request.status.late'], manual: ['good', 'check', 'request.status.manual'], cancelled: ['', 'close', 'request.status.cancelled'],
+};
+const requestBadge = (r) => { const [k, ic, key] = REQUEST_STATUS[r.status]; return badge(k, ic, t(key), true); };
+const isSettled = (r) => ['paid', 'late', 'manual'].includes(r.status);
+const when = (ms) => new Date(ms).toLocaleString(lang);
+
+async function requestsView(body) {
+  const { list, unmatched } = await call('requests');
+  if (!body.isConnected) return;
+  const waiting = list.filter((r) => r.status === 'open' || r.status === 'expired');
+  const row = (r) => h('button', { class: 'list-row network-row', onclick: () => show('request', r.id) },
+    coin(r.symbol, '', tokenLogo(r.chainId, r.token, r.symbol)),
+    h('span', { class: 'grow' }, h('strong', {}, r.note || `#${r.id}`), h('small', {}, `${r.display} · ${when(r.created)}`)),
+    requestBadge(r));
+  const linkRow = (p) => {
+    const pick = h('select', { 'aria-label': t('request.pick') }, h('option', { value: '' }, t('request.pick')),
+      waiting.map((r) => h('option', { value: r.id }, `${r.note || `#${r.id}`} · ${r.display}`)));
+    const out = h('div');
+    const link = async () => {
+      if (!pick.value) return pick.focus();
+      try { await call('linkPayment', { id: pick.value, hash: p.hash }); toast(t('request.linked')); show('requests'); } catch (e) { fill(out, errorBox(e)); }
+    };
+    return h('div', { class: 'list-row stack tight' },
+      h('div', { class: 'row between wrap' }, h('strong', {}, p.amount), h('small', {}, t('request.fromWhen', { from: short(p.from), time: when(p.time) }))),
+      pick,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small', onclick: link }, t('request.link')),
+        h('button', { class: 'btn ghost small', onclick: async () => { await call('dismissPayment', { hash: p.hash }); show('requests'); } }, t('request.dismiss'))),
+      out);
+  };
+  fill(body, overlayTitle(t('request.title')), h('p', {}, t('request.intro')),
+    h('button', { class: 'btn primary full', onclick: () => show('requestNew') }, icon('plus'), t('request.new')),
+    unmatched.length ? [notice('warn', 'alert', t('request.unmatchedTitle'), t('request.unmatchedText')), h('div', { class: 'list-card' }, unmatched.map(linkRow))] : null,
+    list.length
+      ? h('div', { class: 'list-card' }, list.slice(0, 200).map(row))
+      : h('div', { class: 'empty' }, h('span', { class: 'coin' }, icon('receive')), h('strong', {}, t('request.empty')), h('p', {}, t('request.emptyText'))));
+  // Payments that arrived since the last minute's check show up now, not at the next alarm.
+  const before = JSON.stringify([list.map((r) => r.status), unmatched.length]);
+  await call('checkRequests').catch(() => {});
+  const now = await call('requests');
+  if (body.isConnected && JSON.stringify([now.list.map((r) => r.status), now.unmatched.length]) !== before) show('requests');
+}
+
+async function requestNewView(body, setFooter) {
+  const assets = await call('requestAssets');
+  if (!body.isConnected) return;
+  if (!assets.length) {
+    setFooter(h('button', { class: 'btn', onclick: () => show('requests') }, t('request.all')));
+    return fill(body, overlayTitle(t('request.new')), notice('warn', 'info', t('request.noAssetsTitle'), t('request.noAssets', { network: st.network.name })));
+  }
+  const asset = h('select', {}, assets.map((a) => h('option', { value: a.address }, a.symbol)));
+  const amount = h('input', { inputmode: 'decimal', placeholder: '0.00', autocomplete: 'off' });
+  const note = h('input', { maxlength: '80', placeholder: t('request.notePlaceholder') });
+  const hours = h('select', {}, [[1, 'request.h1'], [24, 'request.h24'], [168, 'request.d7']].map(([v, k]) => h('option', { value: v, selected: v === 24 }, t(k))));
+  const out = h('div');
+  const create = async () => {
+    try {
+      const r = await call('createRequest', { token: asset.value, amount: amount.value, note: note.value, hours: Number(hours.value) });
+      show('request', r.id);
+    } catch (e) { fill(out, errorBox(e)); }
+  };
+  fill(body, overlayTitle(t('request.new')),
+    h('small', {}, t('request.where', { network: st.network.name, account: accountLabel(st.account) })),
+    field(t('request.amount'), amount), field(t('request.asset'), asset),
+    field(t('request.note'), note, h('small', {}, t('request.noteHint'))),
+    field(t('request.validity'), hours), out);
+  setFooter(h('button', { class: 'btn', onclick: () => show('requests') }, t('request.all')), h('button', { class: 'btn primary', onclick: create }, t('request.create')));
+  amount.focus();
+}
+
+async function requestView(body, setFooter, id) {
+  const r = await call('request', { id });
+  if (!body.isConnected) return;
+  if (!r) return fill(body, overlayTitle(t('request.title')), notice('warn', 'info', t('request.linkGone')));
+  const live = r.status === 'open' || r.status === 'expired';
+  const canvas = h('canvas', { class: 'qr', role: 'img', 'aria-label': t('request.scan') });
+  const cancel = async () => { await call('cancelRequest', { id }); toast(t('request.status.cancelled')); show('request', id); };
+  fill(body, overlayTitle(r.note || `#${r.id}`),
+    h('div', { class: 'row between wrap' }, h('small', {}, t('request.idLabel', { id: r.id })), requestBadge(r)),
+    isSettled(r) ? [
+      notice('good', 'check', t('request.paidTitle', { amount: r.payment.amount ?? r.display }),
+        r.status === 'late' ? t('request.lateText') : r.status === 'manual' ? t('request.manualText')
+          : r.payment.by === 'code' && r.payment.fee ? t('request.feeText', { fee: r.payment.fee }) : null),
+      kv([[t('request.paidBy'), mono(r.payment.from)], [t('request.paidAt'), when(r.payment.time)],
+        r.payment.by ? [t('request.matched'), t(`request.by.${r.payment.by}`)] : null,
+        r.payment.fee ? [t('request.fee'), r.payment.fee] : null,
+        [t('request.tx'), mono(r.payment.hash)]].filter(Boolean)),
+    ] : null,
+    live ? [
+      h('div', { class: 'receive' }, canvas, h('small', {}, t('request.scan')),
+        h('strong', { class: 'request-amount' }, r.display),
+        h('button', { class: 'btn primary full', onclick: () => copy(r.uri) }, icon('copy'), t('request.copyCode')),
+        h('div', { class: 'row full' },
+          h('button', { class: 'btn grow', onclick: () => copy(r.display.split(' ')[0]) }, icon('copy'), t('request.copyAmount')),
+          h('button', { class: 'btn grow', onclick: () => copy(r.to) }, icon('copy'), t('request.copyAddress')))),
+      notice('warn', 'alert', t('request.exact'), t('request.exactText')),
+      notice('', 'info', t('request.networkTitle', { network: st.network.name }), t('request.exchangeHint')),
+    ] : null,
+    kv([[t('request.requested'), r.requested], [t('request.created'), when(r.created)],
+      [t(r.status === 'expired' ? 'request.expired' : 'request.expires'), when(r.expires)]]));
+  setFooter(h('button', { class: 'btn', onclick: () => show('requests') }, t('request.all')),
+    live ? h('button', { class: 'btn danger', onclick: cancel }, t('request.cancel')) : null);
+  if (!live) return;
+  await drawQr(canvas, r.uri);
+  // Like Pix: while this screen is open it turns to "paid" on its own.
+  const poll = async () => {
+    if (!body.isConnected) return;
+    await call('checkRequests').catch(() => {});
+    const now = await call('request', { id }).catch(() => null);
+    if (!body.isConnected) return;
+    if (now && now.status !== r.status) return show('request', id);
+    setTimeout(poll, 8000);
+  };
+  setTimeout(poll, 8000);
 }
 
 function settingsView(body) {
@@ -1086,6 +1222,8 @@ const commands = () => {
       run: async (m) => { await call('selectAccount', { index: Number(m[1]) - 1 }); current = { name: 'assets' }; render(); } },
     plain('plus', t('account.add'), 'new account', async () => { await call('addAccount'); current = { name: 'accounts' }; render(); }),
     plain('wallet', t('tab.assets'), 'assets', () => show('assets')),
+    plain('receive', t('request.title'), 'requests|payment requests', () => show('requests')),
+    plain('plus', t('request.new'), 'request|charge|new request', () => show('requestNew')),
     plain('shield', t('tab.permissions'), 'permissions', () => show('permissions')),
     plain('activity', t('tab.activity'), 'activity', () => show('activity')),
     plain('lock', t('header.lock'), 'lock', async () => { await call('lock'); render(); }),
@@ -1143,6 +1281,9 @@ const VIEWS = {
   watch: { run: watchView, tab: null },
   ledger: { run: ledgerView, tab: null },
   receive: { run: receiveView, tab: null },
+  requests: { run: requestsView, tab: null },
+  requestNew: { run: requestNewView, tab: null },
+  request: { run: requestView, tab: null },
   settings: { run: settingsView, tab: null },
   contacts: { run: contactsView, tab: null },
   tx: { run: txView, tab: 'activity' },

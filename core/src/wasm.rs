@@ -1,6 +1,6 @@
 //! JS bindings. Everything crosses the boundary as strings/JSON to keep the surface small.
 
-use crate::{abi, diagnose, fees, i18n, intent, notify, qr, sign, vault};
+use crate::{abi, diagnose, fees, i18n, intent, notify, payment, qr, sign, vault};
 use alloy_primitives::{Address, U256, hex};
 use wasm_bindgen::prelude::*;
 
@@ -258,4 +258,41 @@ pub fn balance_alert(before: &str, after: &str, sent_by_wallet: bool, can_sign: 
         Some(a) => json(&a),
         None => Ok(String::new()),
     }
+}
+
+/// Amount for a new payment request of `price` (base units, at most two decimals): JSON `{amount, code, tier}`,
+/// clear of the open requests in `open_json` (`[{amount, tier}]`, same token and address).
+#[wasm_bindgen]
+pub fn request_amount(price: &str, decimals: u8, open_json: &str, seed: u64) -> Result<String, JsError> {
+    json(&payment::allocate(u256(price)?, decimals, &parse::<Vec<payment::Open>>(open_json)?, seed).map_err(err)?)
+}
+
+/// EIP-681 link (and QR content) for paying a request; `reference` rides along for wallets that append it.
+#[wasm_bindgen]
+pub fn payment_uri(chain_id: u64, token: &str, to: &str, amount: &str, reference: &str) -> Result<String, JsError> {
+    Ok(payment::uri(chain_id, addr(token)?, addr(to)?, u256(amount)?, reference))
+}
+
+/// A pasted or scanned payment link (EIP-681 token transfer) as JSON `{chainId, token, to, amount, reference}`, or "".
+#[wasm_bindgen]
+pub fn read_payment_uri(uri: &str) -> Result<String, JsError> {
+    payment::parse_uri(uri).map_or(Ok(String::new()), |l| json(&l))
+}
+
+/// The payment reference at the end of a transaction's calldata (ERC-8021 schema 2), or "".
+#[wasm_bindgen]
+pub fn payment_reference(data_hex: &str) -> String {
+    hex::decode(data_hex).ok().and_then(|d| payment::reference_of(&d)).unwrap_or_default()
+}
+
+/// Calldata (0x hex) to append to a payment so the receiver finds `reference`; "0x" when it is not valid.
+#[wasm_bindgen]
+pub fn reference_suffix(reference: &str) -> String {
+    hex::encode_prefixed(payment::reference_suffix(reference))
+}
+
+/// Which payments settle which requests, and which payments match none (see `payment::reconcile`).
+#[wasm_bindgen]
+pub fn reconcile_payments(requests_json: &str, payments_json: &str) -> Result<String, JsError> {
+    json(&payment::reconcile(&parse::<Vec<payment::Request>>(requests_json)?, &parse::<Vec<payment::Payment>>(payments_json)?))
 }

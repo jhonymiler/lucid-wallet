@@ -2,8 +2,8 @@
 
 Self-custody EVM wallet: Manifest V3 browser extension + Rust core compiled to WASM.
 Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `README.md`, `SECURITY.md`,
-`docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/POST_QUANTUM.md`. Working notes stay local and gitignored:
-`docs/PLAN.md`, `docs/FEATURE_GAP.md`, `docs/UI_SPEC.md`, the design file and `Infos.md`. Never commit them.
+`docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/PAYMENTS.md`, `docs/POST_QUANTUM.md`. Working notes stay local and gitignored:
+`docs/PLAN.md`, `docs/FEATURE_GAP.md`, `docs/UI_SPEC.md`, `docs/ERC_FORUM_POST.md`, the design file and `Infos.md`. Never commit them.
 
 ## Language
 - All code, identifiers, comments, UI strings and docs are in **English** (public project).
@@ -46,6 +46,10 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
 - Alerts: alarm `watch` (1 min) runs `watch()`: native balances of the first 10 accounts on the selected chain
   (`watchBalances`, the core's `balance_alert` decides), listed-token Transfer logs, and `activityLog()` status changes.
   Setting `notify` (default on). Headless browsers keep no notifications: the smoke test stubs `notifications.create`.
+- Payment requests (`docs/PAYMENTS.md`): storage `requests` (`{ id, chainId, token, decimals, to, amount, code, tier, status, payment }`),
+  stablecoins only (`STABLE` regex). `watchRequests()` (in `watch()`) scans incoming transfers, reads each tx's ERC-8021
+  reference once (`referenceOf`), and `core.reconcile_payments` decides: reference → exact amount → code (unique only).
+  Unmatched payments go to `unmatchedPayments` for a manual link. Pasting an `ethereum:` link into Send uses `readPaymentLink`.
 - The toolbar button opens a side panel or a popup (`setUiMode`, stored as `uiMode`); the popup is `panel.html?popup`.
 
 ## Release

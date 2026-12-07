@@ -7,6 +7,7 @@ pub mod fees;
 pub mod i18n;
 pub mod intent;
 pub mod notify;
+pub mod payment;
 pub mod phishing;
 pub mod qr;
 pub mod sign;

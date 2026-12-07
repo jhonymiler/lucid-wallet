@@ -40,6 +40,8 @@ network and no storage access, so every decision is a plain function with a unit
 | `diagnose` | Pre-send checklist, error translation, multi-source balance verdict |
 | `phishing` | Domain blocklist, look-alike domains, look-alike addresses |
 | `fees` | Fees for replacing a pending transaction (speed up, cancel) |
+| `notify` | Whether a balance change is money received or an unexpected withdrawal |
+| `payment` | Payment requests: amount codes and tiers, EIP-681 links, ERC-8021 references, reconciliation ([PAYMENTS.md](PAYMENTS.md)) |
 | `abi`, `qr`, `i18n` | Minimal ABI codec, QR encoding, translations shared with the UI |
 | `wasm` | The JS boundary: everything crosses as strings or JSON |
 

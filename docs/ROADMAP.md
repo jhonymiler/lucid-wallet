@@ -1,6 +1,13 @@
 # Roadmap
 
-## v0.1 (this release)
+## v0.2 (this release)
+
+- [x] Payment requests, Pix style: QR code or link, one address, reconciled by reference (ERC-8021), exact
+  amount or the code in the amount, exchange fees included ([PAYMENTS.md](PAYMENTS.md))
+- [x] Pay a request link from Send, with the reference written into the payment
+- [x] Notifications: funds received, confirmations, unexpected withdrawals, requests paid
+
+## v0.1
 
 - [x] Rust core: vault, signing, intent, diagnostics, simulation, phishing
 - [x] Keyring: several recovery phrases, private keys and watch-only accounts side by side
@@ -12,10 +19,11 @@
 - [x] Local phishing protection and look-alike address warnings
 - [x] Backup check when creating a wallet
 - [x] Ledger over WebHID (experimental)
-- [x] Notifications: funds received, confirmations, unexpected withdrawals
 - [x] 2,590 EVM networks, 11 languages, side panel or popup
 
 ## Next
+
+- [ ] Payment requests: export to CSV for accounting, references from smart-contract wallets (ERC-4337)
 
 - [ ] Ledger tested on real devices, then out of experimental
 - [ ] QR-based air-gapped signing (ERC-4527): Keystone, AirGap Vault, an offline phone

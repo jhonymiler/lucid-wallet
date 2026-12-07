@@ -13,7 +13,7 @@
 ![Networks](https://img.shields.io/badge/EVM%20networks-2%2C590-1F7A5A)
 ![Languages](https://img.shields.io/badge/languages-11-6B4FBB)
 
-[Why Lucid](#what-sets-lucid-apart) · [Features](#features) · [Install](#install) · [Build](#build-from-source) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Security](SECURITY.md)
+[Why Lucid](#what-sets-lucid-apart) · [Get paid](#get-paid-pix-style-reconciled-on-its-own) · [Features](#features) · [Install](#install) · [Build](#build-from-source) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Security](SECURITY.md)
 
 <br>
 
@@ -90,6 +90,34 @@ do not have to.
 | 🚨 A leaked key being used to drain the account | An alert as soon as money leaves without Lucid sending it, telling you to move the rest |
 | 📞 "Support" asking for your recovery phrase | The wallet tells you plainly: no real site or support team ever asks for it |
 
+## Get paid Pix style, reconciled on its own
+
+Charging in stablecoins is easy. Knowing **who paid what** is not: payments land in one address, exchanges take
+their withdrawal fee from the amount, and someone ends up matching transfers to orders in a spreadsheet.
+Lucid's payment requests do that matching for you.
+
+```mermaid
+flowchart LR
+  R["Request<br/>50.00 USDC"] --> Q["QR / link<br/>50.000042 USDC<br/>+ reference"]
+  Q --> W["Paid from a wallet<br/>reference in calldata"]
+  Q --> X["Paid from an exchange<br/>fee taken: 48.990042"]
+  W --> M{"Lucid matches"}
+  X --> M
+  M -->|"reference · exact amount · code"| P["Request paid<br/>payer, tx, fee recorded"]
+  M -->|"ambiguous or rounded"| U["Unmatched<br/>linked in one click"]
+```
+
+| What a business needs | How Lucid answers |
+|---|---|
+| One address for every customer | Each request is told apart by its amount and its reference, so no address per order and no contract |
+| Payments from wallets | The link carries a reference that the paying wallet writes into the transaction ([ERC-8021](https://github.com/ethereum/ERCs/pull/1209)); Lucid does it when it pays |
+| Payments from exchanges that take a fee | The last digits of the amount are a code that flat fees leave intact; the request is found and **the fee is recorded** |
+| No wrong guesses | A payment that two requests could explain, or a rounded amount, is never assigned on its own: you link it in one click |
+| Know the moment it is paid | The request screen turns to *paid* by itself, and a notification arrives |
+| No middleman | No server, no fee, no account: the money goes straight to your address |
+
+The format, the fee study it is based on and its limits are in [docs/PAYMENTS.md](docs/PAYMENTS.md).
+
 ## Features
 
 | Feature | What it does |
@@ -104,6 +132,8 @@ do not have to.
 | **Backup check** | You confirm three words of your recovery phrase before any money depends on it |
 | **Keyring** | Several recovery phrases, private keys and watch-only accounts side by side |
 | **Ledger** <sup>experimental</sup> | Signing over WebHID; every signature is checked against the account before it is used |
+| **Payment requests** | Pix-style charges in stablecoins: QR code or link, paid into one address, reconciled by reference, exact amount or the code in the amount, exchange fees included |
+| **Pay a request link** | Paste a payment link into Send: token, recipient and amount are filled in, and the request's reference goes with the payment |
 | **Notifications** | Funds received, transactions confirmed or failed, and an alert when money leaves an account without Lucid sending it |
 | **Speed up and cancel** | Replace a stuck transaction with correctly priced fees |
 | **Tokens and history** | Tokens with a balance appear on their own; full history from Blockscout (optional) |
@@ -121,6 +151,7 @@ do not have to.
 - Token and network logos are bundled: opening the wallet never tells a server what you hold.
 - USD prices (DefiLlama) and full history (Blockscout) are optional and can be turned off in Settings.
 - Notifications check your accounts on the selected network once a minute, through the same public nodes; they can be turned off too.
+- Payment requests and their notes stay on your machine. Only the request id travels, in the payment itself.
 
 ## Install
 
