@@ -373,6 +373,7 @@ function renderAssets(body, b, staleAt = null) {
     h('div', { class: 'row' },
       st.account.watch ? null : h('button', { class: 'btn primary grow', onclick: () => show('send') }, icon('send'), t('tab.send')),
       h('button', { class: 'btn grow', onclick: () => show('receive') }, icon('receive'), t('receive.title')),
+      h('button', { class: 'btn grow', onclick: () => show('requests') }, icon('qr'), t('request.action')),
       h('button', { class: 'btn icon', title: t('assets.checkAgain'), 'aria-label': t('assets.checkAgain'), onclick: () => show('assets') }, icon('refresh'))),
     b.tokens.length
       ? h('div', { class: 'stack tight' },
@@ -1222,7 +1223,7 @@ const commands = () => {
       run: async (m) => { await call('selectAccount', { index: Number(m[1]) - 1 }); current = { name: 'assets' }; render(); } },
     plain('plus', t('account.add'), 'new account', async () => { await call('addAccount'); current = { name: 'accounts' }; render(); }),
     plain('wallet', t('tab.assets'), 'assets', () => show('assets')),
-    plain('receive', t('request.title'), 'requests|payment requests', () => show('requests')),
+    plain('qr', t('request.title'), 'requests|payment requests', () => show('requests')),
     plain('plus', t('request.new'), 'request|charge|new request', () => show('requestNew')),
     plain('shield', t('tab.permissions'), 'permissions', () => show('permissions')),
     plain('activity', t('tab.activity'), 'activity', () => show('activity')),

@@ -673,5 +673,6 @@
   "request.fee": "Comisión descontada",
   "send.linkNetwork": "Este enlace de pago es de {network}. Cambia primero a esa red.",
   "send.linkTitle": "Pagando el cobro {ref}",
-  "send.linkText": "Lucid escribe la referencia del cobro en la transacción, para que quien recibe encuentre este pago aunque cambie el importe."
+  "send.linkText": "Lucid escribe la referencia del cobro en la transacción, para que quien recibe encuentre este pago aunque cambie el importe.",
+  "request.action": "Cobrar"
 }

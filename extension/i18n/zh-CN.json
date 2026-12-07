@@ -673,5 +673,6 @@
   "request.fee": "扣除的手续费",
   "send.linkNetwork": "此付款链接属于 {network}。请先切换到该网络。",
   "send.linkTitle": "正在支付请求 {ref}",
-  "send.linkText": "Lucid 会把请求的参考号写入交易，即使金额变化，收款方也能找到这笔付款。"
+  "send.linkText": "Lucid 会把请求的参考号写入交易，即使金额变化，收款方也能找到这笔付款。",
+  "request.action": "收款"
 }

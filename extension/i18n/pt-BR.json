@@ -673,5 +673,6 @@
   "request.fee": "Taxa descontada",
   "send.linkNetwork": "Este link de pagamento é da rede {network}. Troque para essa rede antes.",
   "send.linkTitle": "Pagando a cobrança {ref}",
-  "send.linkText": "A Lucid grava a referência da cobrança na transação, para quem recebe encontrar este pagamento mesmo se o valor mudar."
+  "send.linkText": "A Lucid grava a referência da cobrança na transação, para quem recebe encontrar este pagamento mesmo se o valor mudar.",
+  "request.action": "Cobrar"
 }
