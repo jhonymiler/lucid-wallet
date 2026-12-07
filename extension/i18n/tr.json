@@ -673,5 +673,6 @@
   "request.fee": "Kesilen ücret",
   "send.linkNetwork": "Bu ödeme bağlantısı {network} içindir. Önce o ağa geçin.",
   "send.linkTitle": "{ref} talebi ödeniyor",
-  "send.linkText": "Lucid talebin referansını işleme yazar; böylece alıcı, tutar değişse bile bu ödemeyi bulur."
+  "send.linkText": "Lucid talebin referansını işleme yazar; böylece alıcı, tutar değişse bile bu ödemeyi bulur.",
+  "request.action": "Talep et"
 }

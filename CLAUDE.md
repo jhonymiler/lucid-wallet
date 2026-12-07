@@ -52,6 +52,11 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
   Unmatched payments go to `unmatchedPayments` for a manual link. Pasting an `ethereum:` link into Send uses `readPaymentLink`.
 - The toolbar button opens a side panel or a popup (`setUiMode`, stored as `uiMode`); the popup is `panel.html?popup`.
 
+## Keeping the user's browser current
+- After any change to `extension/` or `core/`: `./scripts/build.sh`, then `node scripts/reload-extension.mjs`. The user's
+  Brave (`--remote-debugging-port=9222`) loads `extension/` unpacked, so it runs whatever branch is checked out.
+  Reloading locks the wallet; never type the user's password.
+
 ## Release
 - Bump `version` in `extension/manifest.json` and `core/Cargo.toml`, run `./scripts/build.sh` and the tests, zip
   `extension/` (with the generated files) as `lucid-wallet-vX.Y.Z.zip`, then `gh release create vX.Y.Z <zip>`.

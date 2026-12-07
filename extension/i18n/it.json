@@ -673,5 +673,6 @@
   "request.fee": "Commissione trattenuta",
   "send.linkNetwork": "Questo link di pagamento è per {network}. Passa prima a quella rete.",
   "send.linkTitle": "Pagamento della richiesta {ref}",
-  "send.linkText": "Lucid scrive il riferimento della richiesta nella transazione, così chi riceve trova questo pagamento anche se l'importo cambia."
+  "send.linkText": "Lucid scrive il riferimento della richiesta nella transazione, così chi riceve trova questo pagamento anche se l'importo cambia.",
+  "request.action": "Richiedi"
 }
