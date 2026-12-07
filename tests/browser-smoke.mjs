@@ -260,6 +260,41 @@ try {
   assert.equal(pf.accounts.length, st.accounts.length);
   assert.deepEqual(pf.total.tokens, [{ symbol: 'TUSD', amount: '25' }]);
   console.log('ok activity per account: incoming transfer, token found in logs, all-accounts total', pf.total.native, pf.symbol);
+  // Payment requests, Pix style: the shop (account 0) charges in TUSD; each payment is found by its exact amount, the code in
+  // the amount after an exchange fee, or the ERC-8021 reference Lucid writes when it pays a request link.
+  await call('selectAccount', { index: 0 });
+  const shop = (await call('state')).account.address;
+  const mk = (amount) => call('createRequest', { token: tokenAddr, amount, note: 'order', hours: 24 });
+  const [rA, rB, rC, rD, rE] = [await mk('5'), await mk('5'), await mk('7'), await mk('9'), await mk('3')];
+  assert.ok([rA, rB, rC].every((r) => r.tier === 2 && r.uri.endsWith(`&reference=${r.id}`)), JSON.stringify(rA));
+  const payShop = async (value) => {
+    const h = await rpc('eth_sendTransaction', [{ from: funder, to: tokenAddr, data: '0xa9059cbb' + pad32(shop.toLowerCase()) + pad32(value.toString(16)) }]);
+    for (let i = 0; i < 50 && !(await rpc('eth_getTransactionReceipt', [h])); i++) await sleep(200);
+    return h;
+  };
+  await payShop(BigInt(rA.amount));                     // exact
+  await payShop(BigInt(rB.amount) - 1_000_000n);        // an exchange took 1 TUSD
+  await payShop(BigInt(rC.amount) - 15_000n);           // an exchange took 0.015 TUSD
+  const rounded = await payShop(BigInt(rD.amount) / 1_000_000n * 1_000_000n); // the payer typed 9: no code left
+  // Lucid pays rE from the link, with a different amount: the reference in the calldata still finds it.
+  await call('selectAccount', { index: second.index });
+  const link = await call('readPaymentLink', { uri: rE.uri });
+  assert.deepEqual([link.to, link.reference], [shop, rE.id]);
+  const prepE = await call('prepareSend', { ...link, amount: '2.5' });
+  assert.equal(prepE.intent.kind, 'send_token');
+  const hE = await call('confirmSend', { id: prepE.id });
+  for (let i = 0; i < 50 && !(await rpc('eth_getTransactionReceipt', [hE])); i++) await sleep(200);
+  assert.match((await rpc('eth_getTransactionByHash', [hE])).input, /80218021802180218021802180218021$/);
+  await call('selectAccount', { index: 0 });
+  await call('checkRequests');
+  const reqs = await call('requests');
+  const got = (r) => { const x = reqs.list.find((y) => y.id === r.id); return [x.status, x.payment?.by ?? null, x.payment?.fee ?? null]; };
+  assert.deepEqual([rA, rB, rC, rD, rE].map(got), [
+    ['paid', 'amount', null], ['paid', 'code', '1 TUSD'], ['paid', 'code', '0.015 TUSD'], ['open', null, null],
+    ['paid', 'reference', `${(Number(BigInt(rE.amount) - 2_500_000n) / 1e6).toString()} TUSD`]]);
+  assert.deepEqual(reqs.unmatched.map((u) => u.hash), [rounded]);
+  console.log('ok payment requests: exact amount, fee of 1 and 0.015 found by code, rounded left unmatched, reference from Lucid');
+  await call('selectAccount', { index: second.index });
   await call('removeToken', { address: (await call('tokens'))[0].address });
   await call('selectAccount', { index: 0 });
   assert.equal(await call('reveal', { password: 'smoke-test-pass' }), phrase);
@@ -343,6 +378,9 @@ try {
     ['contacts', `[...document.querySelectorAll('.list-row')].find(b => b.textContent.includes('Address book')).click()`],
     ['assets', `document.querySelector('.overlay-title button').click()`],
     ['receive', `[...document.querySelectorAll('.wallet-body button')].find(b => b.textContent.includes('Receive')).click()`],
+    ['request-new', `[...document.querySelectorAll('.wallet-body button')].find(b => b.textContent.includes('Request an exact amount')).click()`],
+    ['requests', `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'All requests').click()`],
+    ['request-paid-by-code', `[...document.querySelectorAll('.list-row')].find(b => b.textContent.includes('order7.')).click()`],
     ['accounts', `document.querySelectorAll('.selector')[1].click()`],
     ['watch', `[...document.querySelectorAll('.list-row')].find(b => b.textContent.includes('Watch an address')).click()`],
     ['networks', `document.querySelectorAll('.selector')[0].click()`],

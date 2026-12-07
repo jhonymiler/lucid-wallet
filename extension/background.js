@@ -524,6 +524,7 @@ async function scanIncoming(s) {
       times.set(l.blockNumber, await rpc(s.chainId, 'eth_getBlockByNumber', [l.blockNumber, false]).then((b) => Number(b.timestamp) * 1000, () => Date.now()));
     }
     box.items.unshift({ hash: l.transactionHash, chainId: s.chainId, from: '0x' + l.topics[1].slice(26), to: s.address, kind: 'receive',
+      token: tk.address, value: BigInt(l.data).toString(),
       amount: `${core.format_units(BigInt(l.data).toString(), tk.decimals)} ${tk.symbol}`, origin: null, time: times.get(l.blockNumber), status: 'success', scanned: true });
   }
   box.items = box.items.sort((a, b) => b.time - a.time).slice(0, 50);
@@ -643,13 +644,31 @@ async function notifyUser(id, title, message) {
 }
 
 async function watch() {
-  if (!(await store.get('notify', true))) return;
   await ready;
+  const notify = await store.get('notify', true);
   const s = await current();
   const log = await activityLog(); // also alerts when something this wallet sent is confirmed or fails
   const accounts = s.accounts.slice(0, WATCH_ACCOUNTS);
+  const inbox = await store.get('inbox', {});
+  const before = (a) => new Set((inbox[`${s.chainId}:${a.address.toLowerCase()}`]?.items ?? []).map((x) => x.hash));
+  const seen = new Map(accounts.map((a) => [a.address, before(a)]));
+  if (notify) await watchBalances(s, accounts, log);
+  // Requests are reconciled even with notifications off. A payment that settles one says so once, as "request paid".
+  const settled = await watchRequests();
+  if (!notify || !((await store.get('tokens', {}))[s.chainId] ?? []).length) return;
+  // Tokens of the user's list, from Transfer logs. Only recent ones: a token added to the list is scanned from the start.
+  for (const a of accounts) {
+    const items = await scanIncoming({ chainId: s.chainId, address: a.address }).catch(() => []);
+    for (const x of items.filter((y) => !seen.get(a.address).has(y.hash) && !settled.has(y.hash) && y.time > Date.now() - 10 * 60000)) {
+      notifyUser(`token:${x.hash}`, tr('notify.received', { amount: x.amount, account: accountName(a) }), tr('notify.receivedText', { network: s.net.name }));
+    }
+  }
+}
+
+const accountName = (a) => a.name ?? `${a.address.slice(0, 6)}…${a.address.slice(-4)}`;
+
+async function watchBalances(s, accounts, log) {
   if (!accounts.length) return;
-  const label = (a) => a.name ?? `${a.address.slice(0, 6)}…${a.address.slice(-4)}`;
   const balances = await store.get('watchBalances', {});
   const now = await rpcBatch(s.chainId, accounts.map((a) => ['eth_getBalance', [a.address, 'latest']])).catch(() => []);
   accounts.forEach((a, i) => {
@@ -665,20 +684,90 @@ async function watch() {
     if (!found) return;
     const { kind, amount } = JSON.parse(found);
     const value = `${core.format_units(amount, s.net.decimals)} ${s.net.symbol}`;
-    notifyUser(`${kind}:${key}`, tr(`notify.${kind}`, { amount: value, account: label(a) }), tr(`notify.${kind}Text`, { network: s.net.name }));
+    notifyUser(`${kind}:${key}`, tr(`notify.${kind}`, { amount: value, account: accountName(a) }), tr(`notify.${kind}Text`, { network: s.net.name }));
   });
   await store.set('watchBalances', balances);
-  // Tokens of the user's list, from Transfer logs. Only recent ones: a token added to the list is scanned from the start.
-  if (!((await store.get('tokens', {}))[s.chainId] ?? []).length) return;
-  for (const a of accounts) {
-    const key = `${s.chainId}:${a.address.toLowerCase()}`;
-    const before = new Set(((await store.get('inbox', {}))[key]?.items ?? []).map((x) => x.hash));
-    const items = await scanIncoming({ chainId: s.chainId, address: a.address }).catch(() => []);
-    for (const x of items.filter((y) => !before.has(y.hash) && y.time > Date.now() - 10 * 60000)) {
-      notifyUser(`token:${x.hash}`, tr('notify.received', { amount: x.amount, account: label(a) }), tr('notify.receivedText', { network: s.net.name }));
+}
+
+// ---------- payment requests, Pix style: one address; each request found by an ERC-8021 reference, its exact amount, or the
+// code in its amount (core: payment.rs, docs/PAYMENTS.md) ----------
+// Requests are in tokens with a stable value: a Pix-style charge is a fixed price, and the native coin's value moves.
+const STABLE = /^(USDC|USDC\.E|USDT|DAI|USDS|PYUSD|TUSD|EURC|BRLA|BRZ)$/i;
+const REQUEST_DAYS = 30; // shortcut: requests older than this are no longer reconciled on their own
+const REQUEST_HOURS = [1, 24, 168];
+const REQUEST_KEEP = 5000; // shortcut: storage.local keeps the newest 5,000 requests; export or archive them if a shop needs more
+const unpaid = (r) => r.status === 'open' || r.status === 'expired';
+const references = new Map(); // tx hash -> payment reference in its calldata ('' for none); a transaction never changes
+
+/** The ERC-8021 payment reference a transaction carries, read once per hash. */
+async function referenceOf(chainId, hash) {
+  if (!references.has(hash)) {
+    const tx = await rpc(chainId, 'eth_getTransactionByHash', [hash]).catch(() => null);
+    if (!tx) return ''; // not cached: ask again next time
+    references.set(hash, core.payment_reference(tx.input ?? tx.data ?? '0x'));
+  }
+  return references.get(hash);
+}
+
+/** Reconciles recent requests with the payments found for their addresses. Returns every hash that settled a request. */
+async function watchRequests() {
+  const list = await store.get('requests', []);
+  const now = Date.now();
+  let changed = false;
+  for (const r of list) if (r.status === 'open' && now > r.expires) { r.status = 'expired'; changed = true; }
+  const recent = list.filter((r) => now - r.created < REQUEST_DAYS * 86400000);
+  const used = new Set(list.map((r) => r.payment?.hash).filter(Boolean));
+  const dismissed = new Set(await store.get('dismissedPayments', []));
+  const unmatched = [];
+  const groups = new Map();
+  for (const r of recent) {
+    const key = `${r.chainId}:${r.to.toLowerCase()}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  for (const rs of groups.values()) {
+    if (!rs.some(unpaid) && !unmatchedSince(rs)) continue;
+    const items = await scanIncoming({ chainId: rs[0].chainId, address: rs[0].to }).catch(() => []);
+    const fresh = items.filter((x) => x.value && x.token && !used.has(x.hash) && !dismissed.has(x.hash));
+    const payments = await Promise.all(fresh.map(async (x) => ({ hash: x.hash, chainId: x.chainId, token: x.token, to: x.to, value: x.value, time: x.time,
+      reference: (await referenceOf(x.chainId, x.hash)) || null })));
+    const res = JSON.parse(core.reconcile_payments(
+      JSON.stringify(rs.map((r) => ({ id: r.id, chainId: r.chainId, token: r.token, decimals: r.decimals, to: r.to, amount: r.amount, tier: r.tier ?? 4,
+        created: r.created, expires: r.expires, settled: !unpaid(r) }))),
+      JSON.stringify(payments)));
+    for (const p of res.paid) {
+      const r = list.find((x) => x.id === p.id);
+      const x = items.find((i) => i.hash === p.hash);
+      const fee = p.fee ? `${core.format_units(BigInt(p.fee).toString(), r.decimals)} ${r.symbol}` : null;
+      Object.assign(r, { status: p.late ? 'late' : 'paid',
+        payment: { hash: x.hash, from: x.from, time: x.time, value: x.value, amount: x.amount, by: p.by, exact: p.exact, fee } });
+      used.add(x.hash);
+      changed = true;
+      notifyUser(`paid:${r.id}`, tr('request.paidTitle', { amount: r.display }), r.note || `#${r.id}`);
+    }
+    for (const h of res.unmatched) {
+      const x = items.find((i) => i.hash === h);
+      unmatched.push({ hash: x.hash, chainId: x.chainId, token: x.token, to: x.to, from: x.from, value: x.value, time: x.time, amount: x.amount });
     }
   }
+  if (changed) await store.set('requests', list);
+  await store.set('unmatchedPayments', unmatched);
+  return used;
 }
+// A group whose requests are all settled still reports wrong-amount payments for a day after the last one was made.
+const unmatchedSince = (rs) => Date.now() - Math.max(...rs.map((r) => r.created)) < 86400000;
+
+async function requestAssets(s) {
+  const listed = (await store.get('tokens', {}))[s.chainId] ?? [];
+  const known = (await knownTokens(s.chainId)).filter(([, symbol]) => STABLE.test(symbol))
+    .map(([address, symbol, decimals]) => ({ address, symbol, decimals }));
+  const out = [];
+  for (const t of [...listed.filter((x) => STABLE.test(x.symbol)), ...known]) {
+    if (!out.some((o) => o.address.toLowerCase() === t.address.toLowerCase())) out.push({ address: t.address, symbol: t.symbol, decimals: t.decimals });
+  }
+  return out;
+}
+
+const withUri = (r) => ({ ...r, uri: core.payment_uri(BigInt(r.chainId), r.token, r.to, r.amount, r.id) });
 
 // ---------- prices: approximate USD from the public DefiLlama API (no key) ----------
 // Only mainnets: a testnet or local coin has no market price. The API sees which tokens are asked, not the address.
@@ -1026,6 +1115,61 @@ const handlers = {
     await store.set('notify', !!on);
   },
   watchNow: () => watch(), // the alarm's check, on demand (tests)
+  // ----- payment requests -----
+  requestAssets: async () => requestAssets(await current()),
+  async createRequest({ token, amount, note, hours }) {
+    await ready;
+    const s = await current();
+    if (!s.address) throw new Error(tr('request.noAccount'));
+    if (!REQUEST_HOURS.includes(hours)) throw new Error('Unknown request validity.'); // programming error
+    const asset = (await requestAssets(s)).find((a) => a.address.toLowerCase() === String(token).toLowerCase());
+    if (!asset) throw new Error(tr('bg.noToken', { address: token, network: s.net.name }));
+    // Only listed tokens are scanned for incoming transfers: list it, as the user would.
+    await handlers.addToken({ address: asset.address });
+    const base = core.parse_units(String(amount ?? '').trim().replace(',', '.'), asset.decimals);
+    const list = await store.get('requests', []);
+    const open = list.filter((r) => unpaid(r) && r.chainId === s.chainId && r.token.toLowerCase() === asset.address.toLowerCase()
+      && r.to.toLowerCase() === s.address.toLowerCase()).map((r) => ({ amount: r.amount, tier: r.tier ?? 4 }));
+    const code = JSON.parse(core.request_amount(base, asset.decimals, JSON.stringify(open), BigInt(crypto.getRandomValues(new Uint32Array(1))[0])));
+    const value = BigInt(code.amount).toString();
+    const id = [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const now = Date.now();
+    const r = { id, chainId: s.chainId, token: core.checksum_address(asset.address), symbol: asset.symbol, decimals: asset.decimals, to: s.address,
+      amount: value, code: code.code, tier: code.tier, display: `${core.format_units(value, asset.decimals)} ${asset.symbol}`, requested: `${core.format_units(base, asset.decimals)} ${asset.symbol}`,
+      note: String(note ?? '').trim().slice(0, 80), created: now, expires: now + hours * 3600000, status: 'open' };
+    await store.set('requests', [r, ...list].slice(0, REQUEST_KEEP));
+    return withUri(r);
+  },
+  async requests() {
+    const s = await current();
+    const mine = (x) => x.chainId === s.chainId && x.to.toLowerCase() === s.address?.toLowerCase();
+    return { list: (await store.get('requests', [])).filter(mine), unmatched: (await store.get('unmatchedPayments', [])).filter(mine) };
+  },
+  async request({ id }) {
+    const r = (await store.get('requests', [])).find((x) => x.id === id);
+    return r ? withUri(r) : null;
+  },
+  checkRequests: () => watchRequests().then(() => true),
+  async cancelRequest({ id }) {
+    const list = await store.get('requests', []);
+    const r = list.find((x) => x.id === id);
+    if (r && unpaid(r)) r.status = 'cancelled';
+    await store.set('requests', list);
+  },
+  // A payment the amount could not tell apart (an exchange fee, a partial payment): the user says which request it paid.
+  async linkPayment({ id, hash }) {
+    const list = await store.get('requests', []);
+    const r = list.find((x) => x.id === id);
+    const p = (await store.get('unmatchedPayments', [])).find((x) => x.hash === hash);
+    if (!r || !p || !unpaid(r)) throw new Error(tr('request.linkGone'));
+    Object.assign(r, { status: 'manual', payment: { hash: p.hash, from: p.from, time: p.time, value: p.value, amount: p.amount, by: 'manual' } });
+    await store.set('requests', list);
+    await store.set('unmatchedPayments', (await store.get('unmatchedPayments', [])).filter((x) => x.hash !== hash));
+  },
+  async dismissPayment({ hash }) {
+    await store.set('dismissedPayments', [...(await store.get('dismissedPayments', [])), hash].slice(-1000));
+    await store.set('unmatchedPayments', (await store.get('unmatchedPayments', [])).filter((x) => x.hash !== hash));
+  },
   async setLockMinutes({ minutes }) {
     if (!LOCK_CHOICES.includes(minutes)) throw new Error('Unknown lock time.'); // programming error
     await store.set('lockMinutes', minutes);
@@ -1208,14 +1352,32 @@ const handlers = {
     hidden[s.chainId] = [...new Set([...(hidden[s.chainId] ?? []), address.toLowerCase()])];
     await store.set('hiddenTokens', hidden);
   },
-  async prepareSend({ asset, to, amount }) {
+  // A pasted or scanned payment link: the send form filled in, with the request's reference to write into the payment.
+  async readPaymentLink({ uri }) {
+    await ready;
+    const s = await current();
+    const raw = core.read_payment_uri(String(uri ?? ''));
+    if (!raw) return null;
+    const link = JSON.parse(raw);
+    if (link.chainId != null && link.chainId !== s.chainId) {
+      const net = await network(link.chainId);
+      throw new Error(tr('send.linkNetwork', { network: net?.name ?? `#${link.chainId}` }));
+    }
+    await handlers.addToken({ address: link.token });
+    const t = ((await store.get('tokens', {}))[s.chainId] ?? []).find((x) => x.address.toLowerCase() === link.token.toLowerCase());
+    if (!t) throw new Error(tr('bg.unknownToken'));
+    return { asset: t.address, to: core.checksum_address(link.to), amount: core.format_units(BigInt(link.amount).toString(), t.decimals), reference: link.reference };
+  },
+  async prepareSend({ asset, to, amount, reference }) {
     await ready;
     const s = await current();
     if (asset === 'native') return prepareTx(s.chainId, s.address, { to, value: core.parse_units(amount, s.net.decimals) });
     const t = ((await store.get('tokens', {}))[s.chainId] ?? []).find((x) => x.address === asset);
     if (!t) throw new Error(tr('bg.unknownToken'));
     if (!isAddress(to)) throw new Error(tr('check.recipient.invalid', { value: to }));
-    return prepareTx(s.chainId, s.address, { to: t.address, data: core.encode_transfer(to, BigInt(core.parse_units(amount, t.decimals)).toString()) });
+    // A payment request's reference rides after the call (ERC-8021): the token ignores it, the receiver reads it.
+    const suffix = reference ? core.reference_suffix(String(reference)).slice(2) : '';
+    return prepareTx(s.chainId, s.address, { to: t.address, data: core.encode_transfer(to, BigInt(core.parse_units(amount, t.decimals)).toString()) + suffix });
   },
   async prepareRevoke({ kind, token, spender }) {
     await ready;
