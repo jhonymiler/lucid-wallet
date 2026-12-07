@@ -673,5 +673,6 @@
   "request.fee": "Fee taken",
   "send.linkNetwork": "This payment link is for {network}. Switch to that network first.",
   "send.linkTitle": "Paying request {ref}",
-  "send.linkText": "Lucid writes the request's reference into the transaction, so the receiver finds this payment even if the amount changes."
+  "send.linkText": "Lucid writes the request's reference into the transaction, so the receiver finds this payment even if the amount changes.",
+  "request.action": "Request"
 }

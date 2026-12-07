@@ -673,5 +673,6 @@
   "request.fee": "Frais retenus",
   "send.linkNetwork": "Ce lien de paiement concerne {network}. Passez d'abord sur ce réseau.",
   "send.linkTitle": "Paiement de la demande {ref}",
-  "send.linkText": "Lucid inscrit la référence de la demande dans la transaction : le destinataire retrouve ce paiement même si le montant change."
+  "send.linkText": "Lucid inscrit la référence de la demande dans la transaction : le destinataire retrouve ce paiement même si le montant change.",
+  "request.action": "Demander"
 }
