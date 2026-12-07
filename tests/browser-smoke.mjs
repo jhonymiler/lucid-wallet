@@ -317,6 +317,22 @@ try {
   assert.ok(!st.accounts.some((a) => a.watch));
   assert.equal(st.account.index, 0);
   console.log('ok accounts: rename, watch-only cannot sign, remove');
+  // A phrase whose first account was removed stays in the vault for its other account: importing it again brings it back.
+  const HH = 'test test test test test test test test test test test junk';
+  const h0 = await call('addWallet', { mnemonic: HH, password: 'smoke-test-pass' });
+  const h0addr = (await call('state')).account.address;
+  await call('addAccount');
+  const h1 = (await call('state')).account;
+  assert.equal(h1.path, 1);
+  await call('removeAccount', { index: h0.index, password: 'smoke-test-pass' });
+  await assert.rejects(call('addWallet', { mnemonic: HH, password: 'wrong-password' }), /password/i);
+  const back = await call('addWallet', { mnemonic: HH, password: 'smoke-test-pass' });
+  st = await call('state');
+  assert.deepEqual([st.account.address, st.account.path], [h0addr, 0]);
+  await assert.rejects(call('addWallet', { mnemonic: HH, password: 'smoke-test-pass' }), /already/);
+  for (const i of [back.index, h1.index]) await call('removeAccount', { index: i, password: 'smoke-test-pass' });
+  await call('selectAccount', { index: 0 });
+  st = await call('state');
 
   // Settings, address book, networks, QR.
   await call('setLockMinutes', { minutes: 30 });

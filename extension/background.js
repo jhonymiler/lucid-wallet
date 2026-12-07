@@ -177,10 +177,14 @@ async function addWallet(mnemonic, password) {
   const address = core.derive_address(secret, 0);
   const accounts = await store.get('accounts', []);
   const same = accounts.find((a) => a.address.toLowerCase() === address.toLowerCase());
-  if (k.wallets.some((w) => w.secret === secret) || (same && !same.watch)) throw new Error(tr('bg.walletExists'));
-  const id = `w${Date.now().toString(36)}`;
-  k.wallets.push({ id, secret });
-  await store.set('vault', core.vault_encrypt(JSON.stringify(k), password));
+  if (same && !same.watch) throw new Error(tr('bg.walletExists'));
+  // A secret stays in the vault while any of its accounts is listed: importing it again brings its first account back.
+  const known = k.wallets.find((w) => w.secret === secret);
+  const id = known?.id ?? `w${Date.now().toString(36)}`;
+  if (!known) {
+    k.wallets.push({ id, secret });
+    await store.set('vault', core.vault_encrypt(JSON.stringify(k), password));
+  }
   const index = same ? same.index : nextIndex(accounts); // a watched address gets its key: same account, now signing
   if (same) Object.assign(same, { watch: undefined, wallet: id, path: 0, address });
   else accounts.push({ index, wallet: id, path: 0, address });
