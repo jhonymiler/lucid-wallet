@@ -65,6 +65,8 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
 - Refresh token list and logos (Uniswap list + Trust Wallet network logos, needs ImageMagick): `node scripts/fetch-tokens.mjs`
   → `extension/tokenlist.json` + `extension/logos/` (generated). Logos are bundled: never fetched at run time (privacy).
 - Refresh the phishing list: `node scripts/fetch-phishing.mjs` → `extension/phishing.{txt,json}` (generated).
+- Reload the unpacked extension in a running browser started with `--remote-debugging-port` (default 9222):
+  `node scripts/reload-extension.mjs` (the wallet locks after a reload).
 - Unit tests: `cd core && cargo test`.
 - E2E vs local node: `node tests/ganache-e2e.mjs` (Ganache v7 runs on `127.0.0.1:8545`, chain id 1337).
 - Browser smoke test: `node tests/browser-smoke.mjs` (headless Brave; `SHOTS=<dir>` saves screenshots).
