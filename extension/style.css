@@ -310,3 +310,10 @@ details.more summary{font-size:13px;color:var(--text)}
 .blocked .lead{font-size:16px;color:var(--text)}
 .coin.danger{background:var(--danger-bg);color:var(--danger);width:56px;height:56px}
 .coin.danger svg{width:30px;height:30px}
+
+/* Payment requests */
+.request-amount{font-size:1.6rem;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.receive .row.full{width:100%}
+/* a list row that holds a form (unmatched payments): stacked, not in one line */
+.list-row.stack{display:grid;align-items:stretch}
+.list-row.stack select{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 8px;font-size:var(--fs-sm);font-weight:600;color:var(--text)}
