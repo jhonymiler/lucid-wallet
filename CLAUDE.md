@@ -52,11 +52,6 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
   Unmatched payments go to `unmatchedPayments` for a manual link. Pasting an `ethereum:` link into Send uses `readPaymentLink`.
 - The toolbar button opens a side panel or a popup (`setUiMode`, stored as `uiMode`); the popup is `panel.html?popup`.
 
-## Keeping the user's browser current
-- After any change to `extension/` or `core/`: `./scripts/build.sh`, then `node scripts/reload-extension.mjs`. The user's
-  Brave (`--remote-debugging-port=9222`) loads `extension/` unpacked, so it runs whatever branch is checked out.
-  Reloading locks the wallet; never type the user's password.
-
 ## Release
 - Bump `version` in `extension/manifest.json` and `core/Cargo.toml`, run `./scripts/build.sh` and the tests, zip
   `extension/` (with the generated files) as `lucid-wallet-vX.Y.Z.zip`, then `gh release create vX.Y.Z <zip>`.
@@ -70,6 +65,8 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
 - Refresh token list and logos (Uniswap list + Trust Wallet network logos, needs ImageMagick): `node scripts/fetch-tokens.mjs`
   → `extension/tokenlist.json` + `extension/logos/` (generated). Logos are bundled: never fetched at run time (privacy).
 - Refresh the phishing list: `node scripts/fetch-phishing.mjs` → `extension/phishing.{txt,json}` (generated).
+- Reload the unpacked extension in a running browser started with `--remote-debugging-port` (default 9222):
+  `node scripts/reload-extension.mjs` (the wallet locks after a reload).
 - Unit tests: `cd core && cargo test`.
 - E2E vs local node: `node tests/ganache-e2e.mjs` (Ganache v7 runs on `127.0.0.1:8545`, chain id 1337).
 - Browser smoke test: `node tests/browser-smoke.mjs` (headless Brave; `SHOTS=<dir>` saves screenshots).
