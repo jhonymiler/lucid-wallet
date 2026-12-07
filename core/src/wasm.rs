@@ -1,6 +1,6 @@
 //! JS bindings. Everything crosses the boundary as strings/JSON to keep the surface small.
 
-use crate::{abi, diagnose, fees, i18n, intent, qr, sign, vault};
+use crate::{abi, diagnose, fees, i18n, intent, notify, qr, sign, vault};
 use alloy_primitives::{Address, U256, hex};
 use wasm_bindgen::prelude::*;
 
@@ -249,4 +249,13 @@ pub fn typed_data_hashes(typed_json: &str, chain_id: u64) -> Result<String, JsEr
 pub fn assemble_typed_signature(typed_json: &str, chain_id: u64, from: &str, v: u32, r: &str, s: &str) -> Result<String, JsError> {
     let (_, _, full) = sign::typed_data_hashes(typed_json, chain_id).map_err(err)?;
     sign::assemble_signature(full, addr(from)?, v.into(), r, s).map_err(err)
+}
+
+/// `{"kind": "received" | "unexpected", "amount": wei}` for a native balance change worth an alert, or "".
+#[wasm_bindgen]
+pub fn balance_alert(before: &str, after: &str, sent_by_wallet: bool, can_sign: bool) -> Result<String, JsError> {
+    match notify::balance_alert(u256(before)?, u256(after)?, sent_by_wallet, can_sign) {
+        Some(a) => json(&a),
+        None => Ok(String::new()),
+    }
 }

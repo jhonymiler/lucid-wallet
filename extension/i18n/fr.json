@@ -596,5 +596,13 @@
   "hw.experimentalText": "Essayez d’abord avec un petit montant. Lucid vérifie que chaque signature vient du compte choisi avant de l’utiliser : une erreur échoue au lieu d’envoyer.",
   "hw.steps": "Branchez le Ledger, déverrouillez-le, ouvrez l’app Ethereum, puis appuyez sur Connecter.",
   "hw.derivation": "Schéma d’adresses",
-  "hw.connect": "Connecter"
+  "hw.connect": "Connecter",
+  "notify.confirmed": "Transaction confirmée",
+  "notify.failed": "La transaction a échoué",
+  "notify.received": "Reçu {amount} · {account}",
+  "notify.receivedText": "Sur {network}. Ouvrez Lucid pour le voir.",
+  "notify.unexpected": "{amount} ont quitté {account}",
+  "notify.unexpectedText": "Sur {network}, et ce n'est pas Lucid qui l'a envoyé. Si vous ne l'avez pas envoyé depuis un autre portefeuille, déplacez maintenant vos fonds restants vers un nouveau portefeuille.",
+  "settings.notify": "Notifications",
+  "settings.notifyNote": "Fonds reçus, confirmations et retraits inattendus. Vérifie vos comptes sur le réseau sélectionné chaque minute."
 }

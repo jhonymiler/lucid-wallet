@@ -43,6 +43,9 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
 - Ledger (experimental, never tested on a device): WebHID lives in `extension/ledger.js` (pages only, not the
   service worker). The background returns `hwPayload`; the core assembles the signed tx/signature and rejects it
   unless it recovers to the account. Ledger accounts have `ledger: true` and no `wallet`.
+- Alerts: alarm `watch` (1 min) runs `watch()`: native balances of the first 10 accounts on the selected chain
+  (`watchBalances`, the core's `balance_alert` decides), listed-token Transfer logs, and `activityLog()` status changes.
+  Setting `notify` (default on). Headless browsers keep no notifications: the smoke test stubs `notifications.create`.
 - The toolbar button opens a side panel or a popup (`setUiMode`, stored as `uiMode`); the popup is `panel.html?popup`.
 
 ## Release

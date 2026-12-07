@@ -892,6 +892,8 @@ function settingsView(body) {
     onchange: async (e) => { await call('setShowPrices', { on: e.target.checked }); toast(t('settings.saved')); } });
   const history = h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: st.useIndexer,
     onchange: async (e) => { await call('setUseIndexer', { on: e.target.checked }); st.useIndexer = e.target.checked; toast(t('settings.saved')); } });
+  const notify = h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: st.notify,
+    onchange: async (e) => { await call('setNotify', { on: e.target.checked }); st.notify = e.target.checked; toast(t('settings.saved')); } });
   fill(body, overlayTitle(t('settings.title')),
     h('div', { class: 'list-card' },
       link('wallet', t('account.title'), 'accounts'),
@@ -903,7 +905,8 @@ function settingsView(body) {
       settingRow(t('settings.language'), null, langSelect()),
       settingRow(t('settings.openAs'), null, mode),
       settingRow(t('settings.prices'), t('settings.pricesNote'), prices),
-      settingRow(t('settings.history'), t('settings.historyNote'), history)),
+      settingRow(t('settings.history'), t('settings.historyNote'), history),
+      settingRow(t('settings.notify'), t('settings.notifyNote'), notify)),
     section(t('settings.security')),
     h('div', { class: 'list-card' },
       settingRow(t('settings.autoLock'), null, lock),

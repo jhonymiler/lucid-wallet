@@ -596,5 +596,13 @@
   "hw.experimentalText": "まず少額で試してください。Lucid は署名を使う前に選んだアカウントからのものか確認するので、誤りは送信されずに失敗します。",
   "hw.steps": "Ledger を接続してロックを解除し、Ethereum アプリを開いてから「接続」を押してください。",
   "hw.derivation": "アドレス方式",
-  "hw.connect": "接続"
+  "hw.connect": "接続",
+  "notify.confirmed": "取引が確定しました",
+  "notify.failed": "取引が失敗しました",
+  "notify.received": "{amount} を受け取りました · {account}",
+  "notify.receivedText": "{network} で受け取りました。Lucid を開いて確認してください。",
+  "notify.unexpected": "{account} から {amount} が出金されました",
+  "notify.unexpectedText": "{network} での出金で、Lucid が送ったものではありません。別のウォレットから自分で送っていない場合は、残りの資金をすぐに新しいウォレットへ移してください。",
+  "settings.notify": "通知",
+  "settings.notifyNote": "入金、確定、予期しない出金。選択中のネットワークでアカウントを毎分確認します。"
 }

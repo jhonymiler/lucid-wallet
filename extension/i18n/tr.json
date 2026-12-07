@@ -596,5 +596,13 @@
   "hw.experimentalText": "Önce küçük bir tutarla deneyin. Lucid her imzanın seçilen hesaptan geldiğini kullanmadan önce kontrol eder, böylece bir hata gönderim yerine başarısız olur.",
   "hw.steps": "Ledger'ı takın, kilidini açın, Ethereum uygulamasını açın ve Bağlan'a basın.",
   "hw.derivation": "Adres şeması",
-  "hw.connect": "Bağlan"
+  "hw.connect": "Bağlan",
+  "notify.confirmed": "İşlem onaylandı",
+  "notify.failed": "İşlem başarısız oldu",
+  "notify.received": "Alındı: {amount} · {account}",
+  "notify.receivedText": "{network} ağında. Görmek için Lucid'i açın.",
+  "notify.unexpected": "{account} hesabından {amount} çıktı",
+  "notify.unexpectedText": "{network} ağında ve Lucid göndermedi. Başka bir cüzdandan siz göndermediyseniz kalan paranızı hemen yeni bir cüzdana taşıyın.",
+  "settings.notify": "Bildirimler",
+  "settings.notifyNote": "Gelen paralar, onaylar ve beklenmedik çıkışlar. Seçili ağdaki hesaplarınızı her dakika kontrol eder."
 }

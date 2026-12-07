@@ -12,6 +12,7 @@
 - [x] Local phishing protection and look-alike address warnings
 - [x] Backup check when creating a wallet
 - [x] Ledger over WebHID (experimental)
+- [x] Notifications: funds received, confirmations, unexpected withdrawals
 - [x] 2,590 EVM networks, 11 languages, side panel or popup
 
 ## Next
