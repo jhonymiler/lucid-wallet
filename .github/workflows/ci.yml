@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Rust core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Unit tests (includes every translation catalog)
+        working-directory: core
+        run: cargo test
+      - name: WASM build
+        working-directory: core
+        run: cargo build --release --target wasm32-unknown-unknown
+
+  extension:
+    name: Extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript syntax
+        run: for f in extension/*.js scripts/*.mjs tests/*.mjs; do node --check "$f"; done
+      - name: Manifest and catalogs are valid JSON
+        run: for f in extension/manifest.json extension/i18n/*.json; do node -e "JSON.parse(require('fs').readFileSync('$f', 'utf8'))" || exit 1; done
