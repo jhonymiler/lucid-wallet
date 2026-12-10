@@ -674,5 +674,12 @@
   "send.linkNetwork": "Эта платёжная ссылка для сети {network}. Сначала переключитесь на неё.",
   "send.linkTitle": "Оплата запроса {ref}",
   "send.linkText": "Lucid записывает ссылку запроса в транзакцию, чтобы получатель нашёл этот платёж, даже если сумма изменится.",
-  "request.action": "Запросить"
+  "request.action": "Запросить",
+  "header.notifications": "Уведомления",
+  "notifications.title": "Уведомления",
+  "notifications.empty": "Уведомлений пока нет.",
+  "notifications.now": "только что",
+  "notifications.minutesAgo": "{n} мин. назад",
+  "notifications.hoursAgo": "{n} ч. назад",
+  "notifications.daysAgo": "{n} д. назад"
 }

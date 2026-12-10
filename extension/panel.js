@@ -46,6 +46,8 @@ function header() {
   return h('header', { class: 'wallet-header' },
     h('div', { class: 'row between top' }, brandMark(),
       h('div', { class: 'row tools' },
+        h('button', { class: 'btn ghost icon bell-btn', title: t('header.notifications'), 'aria-label': t('header.notifications'), onclick: () => show('notifications') },
+          icon('bell'), st.unreadNotifications > 0 ? h('span', { class: 'bell-indicator' }, st.unreadNotifications > 9 ? '9+' : String(st.unreadNotifications)) : null),
         h('button', { class: 'btn ghost icon', title: t('header.palette'), 'aria-label': t('header.palette'), onclick: () => show('palette') }, icon('command')),
         h('button', { class: 'btn ghost icon', title: POPUP ? t('header.toPanel') : t('header.toPopup'), 'aria-label': t('header.switchMode'), onclick: switchMode }, icon('panel')),
         h('button', { class: 'btn ghost icon', title: t('settings.title'), 'aria-label': t('settings.title'), onclick: () => show('settings') }, icon('gear')),

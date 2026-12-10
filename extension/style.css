@@ -74,6 +74,8 @@ input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;flex:none
 .wallet-header .tools{gap:2px}
 .wallet-header .tools .btn{color:var(--muted);width:29px;min-height:29px}
 .wallet-header .tools svg{width:16px;height:16px}
+.bell-btn{position:relative}
+.bell-indicator{position:absolute;top:1px;right:1px;min-width:14px;height:14px;border-radius:7px;background:var(--accent, #E85D2A);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px;pointer-events:none}
 .account-bar{display:flex;gap:6px}
 .selector{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px;text-align:left}
 .selector .coin{width:23px;height:23px}
