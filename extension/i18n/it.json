@@ -698,5 +698,13 @@
   "chart.buildingText": "Lucid registra il valore di questo account una volta all’ora finché il browser è aperto. Torna più tardi per vedere la linea crescere.",
   "chart.low": "Minimo {value}",
   "chart.high": "Massimo {value}",
-  "chart.estimated": "Prima del {date} la linea è una stima: ciò che possiedi oggi, ai prezzi passati."
+  "chart.estimated": "Prima del {date} la linea è una stima: ciò che possiedi oggi, ai prezzi passati.",
+  "assets.totalPortfolio": "Totale portafoglio",
+  "header.network": "Scegli rete: {name}",
+  "chart.value": "Valore del portafoglio",
+  "chart.dataTitle": "Dati di mercato approssimativi",
+  "chart.dataText": "I prezzi vengono da DefiLlama, un’API pubblica. L’indirizzo del tuo wallet non le viene mai inviato.",
+  "notifications.text": "Attività recente del wallet e avvisi di sicurezza.",
+  "notifications.markRead": "Segna tutte come lette",
+  "header.back": "Torna agli asset"
 }

@@ -698,5 +698,13 @@
   "chart.buildingText": "ブラウザが開いている間、Lucid はこのアカウントの評価額を1時間に1回記録します。後でもう一度ご覧ください。",
   "chart.low": "安値 {value}",
   "chart.high": "高値 {value}",
-  "chart.estimated": "{date} より前は推定値です：現在の保有量を過去の価格で計算しています。"
+  "chart.estimated": "{date} より前は推定値です：現在の保有量を過去の価格で計算しています。",
+  "assets.totalPortfolio": "ポートフォリオ合計",
+  "header.network": "ネットワークを選択: {name}",
+  "chart.value": "ポートフォリオの評価額",
+  "chart.dataTitle": "概算の市場データ",
+  "chart.dataText": "価格は公開 API の DefiLlama から取得します。ウォレットのアドレスが送信されることはありません。",
+  "notifications.text": "最近のウォレットのアクティビティとセキュリティ警告。",
+  "notifications.markRead": "すべて既読にする",
+  "header.back": "資産に戻る"
 }

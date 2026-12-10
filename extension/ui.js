@@ -49,7 +49,7 @@ export const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
 
 // Icon set from the design (docs/Lucid-Fire-preview.html). Constant markup, never user data.
 const ICONS = {
-  logo: '<g stroke-width="2.6" stroke-linecap="butt"><path d="M3.3 2.4v18.9h18"/><path d="M8.4 2.4h12.9v13.5"/></g><path d="m9.3 15 7.2-7.2" stroke-width="2.1"/>',
+  logo: '<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="m7 13 3 3 7-8"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   command: '<rect height="7" rx="2" width="7" x="3" y="3"/><rect height="7" rx="2" width="7" x="14" y="3"/><rect height="7" rx="2" width="7" x="3" y="14"/><rect height="7" rx="2" width="7" x="14" y="14"/><path d="M10 6h4M6 10v4m12-4v4m-8 4h4"/>',
   panel: '<rect height="16" rx="2" width="18" x="3" y="4"/><path d="M15 4v16"/>',
@@ -72,12 +72,14 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   external: '<path d="M13 5h6v6m0-6-9 9M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/>',
-  receive: '<path d="M17 7 7 17m10 0H7V7"/>',
+  receive: '<path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/>',
   qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9 7 7m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  gear: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5V5m0 14v2.5M2.5 12H5m14 0h2.5M5.28 5.28l1.77 1.77m9.9 9.9 1.77 1.77M5.28 18.72l1.77-1.77m9.9-9.9 1.77-1.77"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/>',
-  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  request: '<rect height="18" rx="2" width="18" x="3" y="3"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+  back: '<path d="m15 18-6-6 6-6M20 12H9"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/>',
   book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -94,16 +96,16 @@ export function icon(name) {
 }
 
 /** A line chart of `[[time, value], ...]` (at least 2 points), scaled to fit. kind: '' | good | danger */
-export function lineChart(points, kind = '') {
-  const W = 320, H = 120, NS = 'http://www.w3.org/2000/svg';
+export function lineChart(points, kind = '', H = 100) {
+  const W = 320, NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
   const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const x = (v) => (x1 === x0 ? W / 2 : ((v - x0) / (x1 - x0)) * W);
   const y = (v) => (y1 === y0 ? H / 2 : H - 4 - ((v - y0) / (y1 - y0)) * (H - 8));
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('');
-  const svg = el('svg', { class: `line-chart ${kind}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img' });
-  svg.append(el('path', { d: `${line}L${W} ${H}L0 ${H}Z`, class: 'area' }), el('path', { d: line, class: 'line' }));
+  const svg = el('svg', { class: `chart-line ${kind}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  svg.append(el('path', { d: line }));
   return svg;
 }
 

@@ -74,12 +74,6 @@ input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;flex:none
 .wallet-header .tools{gap:2px}
 .wallet-header .tools .btn{color:var(--muted);width:29px;min-height:29px}
 .wallet-header .tools svg{width:16px;height:16px}
-.bell-btn{position:relative}
-.bell-indicator{position:absolute;top:1px;right:1px;min-width:14px;height:14px;border-radius:7px;background:var(--accent, #E85D2A);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px;pointer-events:none}
-.notification-row{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
-.notification-row svg{width:18px;height:18px;flex-shrink:0;margin-top:2px;color:var(--muted)}
-.notification-row strong{display:block;font-size:13px}
-.notification-row small{font-size:11px;color:var(--muted)}
 .account-bar{display:flex;gap:6px}
 .selector{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px;text-align:left}
 .selector .coin{width:23px;height:23px}
@@ -227,6 +221,156 @@ details[open] summary{margin-bottom:8px}
 .wallet-footer:has(.btn.danger) .btn.primary{flex:1}
 .wallet-footer:has(.btn.danger) .btn.danger{flex:1}
 
+/* ---- refined design pass, generated from docs/Lucid-Fire-preview.html ---- */
+:root{--line:#354148;--surface:#161d21;--raised:#202a30;--r:14px;--r-sm:10px;--r-lg:20px;--shadow:0 24px 80px #0005;--fs-xs:10px;--fs-sm:12px}
+:root[data-theme=light]{--line:#e2dcd6;--surface:#fff;--raised:#f5f1ed;--shadow:0 24px 64px #30241a18}
+body{letter-spacing:.002em}
+.wallet{border-color:color-mix(in srgb,var(--line) 82%,transparent);box-shadow:0 22px 72px #0003}
+.wallet-header{padding:16px 17px 14px}
+.wallet-header .top{margin-bottom:15px}
+.account-bar{gap:8px}
+.selector{border-radius:11px;padding:9px 10px;transition:border-color .16s,background .16s}
+.selector:hover{border-color:color-mix(in srgb,var(--accent) 42%,var(--line));background:var(--raised)}
+.wallet-body{padding:22px 17px}
+.wallet-body>*+*{margin-top:17px}
+.wallet-body h2{font-size:21px}
+.wallet-body h3{font-size:15px}
+.wallet-body .intro p{font-size:12.5px;line-height:1.55}
+.balance-card,.intent-card,.notice,.asset-list,.list-card,.checklist{border-radius:15px}
+.balance-card{padding:17px;background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--accent-bg) 65%,transparent),transparent 52%),var(--surface);box-shadow:inset 0 1px #ffffff08}
+.balance-number{font-size:43px;letter-spacing:-.07em;margin:13px 0 16px;font-variant-numeric:tabular-nums}
+.balance-number span{font-size:19px}
+.verdict{padding-top:13px;gap:9px}
+.source-track{gap:5px}
+.source-track i{height:4px}
+.btn{border-radius:10px;transition:transform .14s,background .14s,border-color .14s,filter .14s}
+.btn:hover:not(:disabled){transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent) 34%,var(--line))}
+.btn.primary{box-shadow:0 5px 16px color-mix(in srgb,var(--accent) 18%,transparent)}
+.asset-list,.list-card{box-shadow:0 8px 22px #0000000a}
+.asset-row,.list-row{padding:13px 14px}
+.asset-row+.asset-row,.list-row+.list-row{border-color:color-mix(in srgb,var(--line) 75%,transparent)}
+.asset-row:hover,.list-row:hover{background:color-mix(in srgb,var(--raised) 55%,transparent)}
+.notice{padding:14px}
+.notice.warn{box-shadow:inset 3px 0 color-mix(in srgb,var(--warn) 72%,transparent)}
+.notice.danger{box-shadow:inset 3px 0 color-mix(in srgb,var(--danger) 78%,transparent)}
+.notice.good{box-shadow:inset 3px 0 color-mix(in srgb,var(--good) 65%,transparent)}
+.intent-card{padding:16px;gap:13px}
+.intent-card h2{font-size:27px}
+.kv>div{padding:10px 0}
+.check-row{padding:12px 14px}
+.check-row strong{font-size:12.5px}
+.check-row p{line-height:1.55}
+.tabs{padding:7px 8px 10px;gap:4px}
+.tab{min-height:52px;border-radius:11px}
+.tab.is-selected{font-weight:700}
+.wallet-footer{padding:14px 16px}
+.wallet-footer .btn{min-height:44px}
+.wallet-body[data-view=assets]>.intro:first-child{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.wallet-body[data-view=assets]>.intro:first-child p{max-width:142px;text-align:right;font-size:11px;color:var(--subtle)}
+.wallet-body[data-view=assets] .balance-card{border-color:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.wallet-body[data-view=assets]>.row:has(>button){gap:9px}
+.wallet-body[data-view=assets]>.stack.tight{padding-top:3px}
+.badge.pill{border-radius:999px;padding:5px 9px}
+.badge.good.pill{background:color-mix(in srgb,var(--good-bg) 84%,var(--surface))}
+.badge.warn.pill{background:color-mix(in srgb,var(--warn-bg) 84%,var(--surface))}
+.badge.danger.pill{background:color-mix(in srgb,var(--danger-bg) 84%,var(--surface))}
+.confirm .wallet-header{padding:17px 20px}
+.confirm .wallet-body{padding:21px 22px}
+.confirm .wallet-footer{padding:16px 22px}
+.origin{border-radius:13px;padding:14px}
+.confirmation-account{padding:2px 2px}
+.approval+.approval{border-color:color-mix(in srgb,var(--line) 75%,transparent)}
+.details,details{accent-color:var(--accent)}
+details summary{padding:2px 0}
+details[open] summary{margin-bottom:10px}
+@media(max-width:420px){.balance-number{font-size:39px}.wallet-body{padding:18px 14px}}
+@media(max-width:340px){.wallet-body[data-view=assets]>.intro:first-child p{max-width:112px}.balance-number{font-size:36px}.wallet-header{padding-top:13px}.account-bar{gap:4px}}
+.mini-chart{width:100%;display:grid;gap:8px;text-align:left;padding:13px 14px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent-bg) 48%,var(--surface)),var(--surface) 65%);color:var(--text)}
+.mini-chart .chart-line{width:100%;height:46px;color:var(--danger)}
+.price-total{font-weight:700;color:var(--text);white-space:nowrap}
+.balance-card .price{display:block;margin-top:-7px;margin-bottom:12px}
+.quick-actions{gap:6px}
+.quick-actions .btn{min-width:0;padding-left:9px;padding-right:9px}
+.quick-actions .btn.icon{flex:0 0 34px}
+.wallet-header .bell-btn{position:relative}
+.bell-indicator{position:absolute;top:0;right:0;min-width:14px;height:14px;border-radius:8px;background:var(--accent);color:white;font-size:9px;font-weight:700;display:grid;place-items:center;padding:0 3px}
+.asset-row .price{display:inline;color:var(--subtle);font-size:10px}
+@media(max-width:340px){.quick-actions .btn{font-size:10px;padding-left:5px;padding-right:5px}.quick-actions .btn.icon{flex-basis:30px;width:30px}}
+.chart-card{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.chart-card .chart-line{width:100%;height:190px;color:var(--danger)}
+.chart-value{font-size:32px;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.receive .message{font-size:10px}
+.notification-row{padding:14px}
+.wallet-body[data-view=receive] .receive{padding:12px 0}
+.wallet-body[data-view=receive] .receive .btn{min-height:42px}
+.wallet-body[data-view=chart] .chart-card .badge{justify-self:start}
+.assets-overview{align-items:center;gap:8px}
+.assets-overview .intro{min-width:0}
+.assets-overview .intro p{display:block!important;max-width:150px!important;text-align:left!important;white-space:nowrap;font-size:10px!important}
+.portfolio-total{display:grid;justify-items:end;gap:2px;flex:none}
+.portfolio-total .overline{font-size:9px;letter-spacing:.09em}
+.portfolio-total strong{font-size:21px;line-height:1.12;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wallet-body[data-view=assets] .balance-card .price{display:none}
+@media(max-width:340px){.portfolio-total strong{font-size:18px}.assets-overview .intro p{max-width:105px!important;font-size:10px!important}}
+.account-bar{align-items:center;gap:8px}
+.network-display{display:flex;align-items:center;flex:0 0 94px;min-width:0;padding:0 3px}
+.network-name{display:grid;min-width:0}
+.network-name strong{font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.network-name small{font-size:9px;line-height:1.25;white-space:nowrap;color:var(--subtle)}
+.account-bar .selector{flex:1;min-width:0}
+.network-tool svg{width:16px;height:16px}
+@media(max-width:340px){.network-display{flex-basis:72px}.network-name strong{font-size:10px}.network-name small{font-size:8px}.account-bar{gap:5px}}
+.network-tool img.network-logo-image{width:21px;height:21px;display:block;object-fit:contain;border-radius:50%;background:#fff}
+.network-tool{padding:0;width:30px;min-height:30px}
+.network-tool:hover{background:var(--raised)}
+.wallet-header .tools .network-tool{width:auto;min-width:0;padding:0 5px;display:inline-flex;align-items:center;gap:5px}
+.network-tool img.network-logo-image{width:22px;height:22px;flex:none;display:block;object-fit:contain;border-radius:50%;background:#fff}
+.network-tool-name{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:650;color:var(--muted)}
+.network-display,.network-name{display:none}
+@media(max-width:340px){.wallet-header .tools{gap:0}.wallet-header .tools .btn{width:25px;min-height:25px}.wallet-header .tools .network-tool{width:auto!important;padding:0 2px!important;gap:3px}.network-tool img.network-logo-image{width:19px;height:19px}.network-tool-name{font-size:9px;max-width:45px}}
+.network-tool img.network-logo-image{width:16px!important;height:16px!important;border-radius:0!important;background:transparent!important;object-fit:contain;mix-blend-mode:multiply;filter:none}
+:root[data-theme=dark] .network-tool img.network-logo-image{filter:invert(1) hue-rotate(120deg);mix-blend-mode:screen}
+:root[data-theme=light] .network-tool img.network-logo-image{filter:none;mix-blend-mode:multiply}
+@media(max-width:340px){.network-tool img.network-logo-image{width:16px!important;height:16px!important}}
+.account-bar{display:flex;align-items:center;gap:6px}
+.account-bar .network-selector{flex:0 1 118px;min-width:86px;max-width:132px;padding:6px 7px;gap:6px}
+.network-selector .network-logo-image{width:18px;height:18px;flex:none;object-fit:contain;border-radius:50%;background:transparent}
+.network-selector .grow{min-width:0}
+.network-selector strong{font-size:10px}
+.network-selector small{font-size:9px}
+.account-bar .selector:not(.network-selector){flex:1;min-width:0;padding:7px 8px}
+.wallet-header .tools .network-tool{width:28px;min-width:28px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.wallet-header .tools .network-tool img.network-logo-image{width:16px!important;height:16px!important;border-radius:0!important;background:transparent!important;object-fit:contain;mix-blend-mode:multiply;filter:none}
+:root[data-theme=dark] .wallet-header .tools .network-tool img.network-logo-image{filter:invert(1) hue-rotate(120deg);mix-blend-mode:screen}
+:root[data-theme=light] .wallet-header .tools .network-tool img.network-logo-image{filter:none;mix-blend-mode:multiply}
+.network-tool-name{display:none!important}
+@media(max-width:340px){.account-bar{gap:4px}.account-bar .network-selector{flex-basis:100px;min-width:78px;padding:5px}.network-selector .network-logo-image{width:16px;height:16px}.account-bar .selector:not(.network-selector){padding:6px}.wallet-header .tools .btn{width:25px;min-height:25px}}
+.network-selector .network-logo-image{width:18px;height:18px;flex:none;object-fit:contain;border-radius:50%;background:transparent;mix-blend-mode:multiply}
+:root[data-theme=dark] .network-selector .network-logo-image{filter:invert(1) hue-rotate(120deg);mix-blend-mode:screen}
+:root[data-theme=light] .network-selector .network-logo-image{filter:none;mix-blend-mode:multiply}
+.network-selector>svg{width:12px;height:12px;color:var(--subtle);flex:none}
+.account-bar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,4fr) 30px;align-items:center;gap:6px}
+.account-bar>.selector{width:100%;height:44px;min-width:0;max-width:none;flex:none;padding:7px 8px;gap:7px}
+.account-bar>.network-selector{display:grid;grid-template-columns:16px minmax(0,1fr) 8px;text-align:left;gap:4px;padding:6px 5px}
+.network-selector .network-logo-image{width:18px;height:18px;flex:none;object-fit:contain;border-radius:50%;background:transparent;mix-blend-mode:multiply}
+:root[data-theme=dark] .network-selector .network-logo-image{filter:invert(1) hue-rotate(120deg);mix-blend-mode:screen}
+:root[data-theme=light] .network-selector .network-logo-image{filter:none;mix-blend-mode:multiply}
+.account-bar>.network-selector strong{font-size:10px}
+.account-bar>.selector:not(.network-selector) strong{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-bar>.network-selector small,.account-bar>.selector:not(.network-selector) small{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-bar>.selector>svg{width:12px;height:12px;color:var(--subtle)}
+.account-bar>.network-selector>svg{width:8px;height:8px}
+.account-bar>.btn.icon{width:30px;min-width:30px;min-height:34px;justify-self:end;padding:0}
+@media(max-width:340px){.account-bar{grid-template-columns:minmax(0,1fr) minmax(0,2fr) 28px;gap:4px}.account-bar>.selector{height:42px;padding:5px}.account-bar>.network-selector{grid-template-columns:16px minmax(0,1fr);gap:5px}.account-bar>.network-selector>svg,.account-bar>.network-selector small{display:none}.network-selector .network-logo-image{width:16px;height:16px}.account-bar>.network-selector strong{font-size:9px}.account-bar>.btn.icon{width:28px;min-width:28px}}
+.quick-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick-actions>.btn{width:100%;min-width:0;height:42px;min-height:42px;flex:none;padding:5px 8px;justify-content:center;gap:6px;font-size:11px;white-space:nowrap}
+.quick-actions>.btn svg{width:14px;height:14px}
+.balance-refresh{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;border-radius:8px}
+.balance-refresh svg{width:14px;height:14px}
+.balance-card .row.between:has(.balance-refresh){gap:8px}
+.balance-card .row.between:has(.balance-refresh)>.row{gap:7px}
+@media(max-width:340px){.quick-actions{gap:6px}.quick-actions>.btn{height:40px;min-height:40px;padding:4px 5px;gap:4px;font-size:10px}.quick-actions>.btn svg{width:14px;height:14px}}
+
 /* ---- extension surfaces: the wallet fills the side panel, popup or confirm window ---- */
 html,body,#app{height:100%}
 body{background:var(--bg)}
@@ -323,20 +467,30 @@ details.more summary{font-size:13px;color:var(--text)}
 /* a list row that holds a form (unmatched payments): stacked, not in one line */
 .list-row.stack{display:grid;align-items:stretch}
 .list-row.stack select{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 8px;font-size:var(--fs-sm);font-weight:600;color:var(--text)}
-/* Chart view: account value or token price over time */
-.chart-card{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4)}
-.chart-value{font-size:28px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.line-chart{width:100%;height:120px;margin:var(--s3) 0 var(--s1);color:var(--muted)}
-.line-chart.good{color:var(--good)}
-.line-chart.danger{color:var(--danger)}
-.line-chart .line{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.line-chart .area{fill:currentColor;opacity:.12;stroke:none}
-.chart-card small{color:var(--muted);font-variant-numeric:tabular-nums}
+/* Chart and notifications: extension behaviour on top of the design's chart-card, mini-chart and notification-row */
+svg.chart-line{width:100%;display:block;color:var(--muted)}
+.chart-card svg.chart-line{height:100px}
+svg.chart-line.good{color:var(--good)}
+svg.chart-line.danger{color:var(--danger)}
+.chart-line path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mini-chart{cursor:pointer}
+.mini-chart:focus-visible,.link-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .link-row{all:unset;cursor:pointer;flex:1;min-width:0}
-.link-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.chart-note{display:flex;gap:6px;align-items:flex-start;margin-top:var(--s2);line-height:1.4}
+.link-row:focus-visible{border-radius:4px}
+.chart-note{display:flex;gap:6px;align-items:flex-start;line-height:1.4}
 .chart-note svg{width:14px;height:14px;flex:none;margin-top:1px}
-.mini-chart{display:grid;gap:2px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);color:inherit;cursor:pointer}
-.mini-chart small{color:var(--muted);font-variant-numeric:tabular-nums}
-.mini-chart .line-chart{height:56px;margin:var(--s2) 0 0}
-.mini-chart:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* The design's notification-row has padding only, which stacks the badge above run-on text: lay it out as a list row. */
+.notification-row{display:flex;align-items:flex-start;gap:10px}
+.notification-row+.notification-row{border-top:1px solid var(--line)}
+.notification-row strong{display:block;font-size:13px}
+.notification-row small{display:block;margin-top:2px;color:var(--muted);line-height:1.4}
+.notification-row .badge{margin-top:1px}
+.notification-row .badge svg{width:13px;height:13px}
+/* The design fits an 18 px logo in a 16 px column with a 4 px gap, so it touches the name: give it room. */
+.account-bar>.network-selector{grid-template-columns:20px minmax(0,1fr) 10px;gap:7px;padding:6px 8px}
+.account-bar>.network-selector .network-logo-image,.account-bar>.network-selector>.coin{width:20px;height:20px}
+.account-bar>.network-selector>svg{width:10px;height:10px}
+/* The accounts screen total reads left to right like its label and note (the design's portfolio-total is the assets header). */
+.portfolio>.portfolio-total{display:block}
+/* Bundled network logos are full-colour: no blend, which the design's glyph logos use and which hides colour on dark. */
+.network-logo-image{mix-blend-mode:normal!important;filter:none!important}

@@ -698,5 +698,13 @@
   "chart.buildingText": "浏览器打开期间，Lucid 每小时记录一次此账户的价值。稍后再来查看。",
   "chart.low": "最低 {value}",
   "chart.high": "最高 {value}",
-  "chart.estimated": "{date} 之前为估算值：按过去的价格计算您当前的持仓。"
+  "chart.estimated": "{date} 之前为估算值：按过去的价格计算您当前的持仓。",
+  "assets.totalPortfolio": "资产组合总额",
+  "header.network": "选择网络：{name}",
+  "chart.value": "资产组合价值",
+  "chart.dataTitle": "近似市场数据",
+  "chart.dataText": "价格来自公共 API DefiLlama。您的钱包地址永远不会发送给它。",
+  "notifications.text": "最近的钱包活动和安全警报。",
+  "notifications.markRead": "全部标为已读",
+  "header.back": "返回资产"
 }
