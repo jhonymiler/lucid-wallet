@@ -1,6 +1,12 @@
 # Roadmap
 
-## v0.2 (this release)
+## v0.3 (this release)
+
+- [x] Notification history: a bell in the wallet and an unread count on the toolbar icon
+- [x] Portfolio chart: the account's value over a day, week, month or year, and each token's price history
+- [x] Fix: Polygon's native-mirror MATIC token no longer doubles the total
+
+## v0.2
 
 - [x] Payment requests, Pix style: QR code or link, one address, reconciled by reference (ERC-8021), exact
   amount or the code in the amount, exchange fees included ([PAYMENTS.md](PAYMENTS.md))
