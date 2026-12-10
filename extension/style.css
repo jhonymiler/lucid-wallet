@@ -336,3 +336,7 @@ details.more summary{font-size:13px;color:var(--text)}
 .link-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .chart-note{display:flex;gap:6px;align-items:flex-start;margin-top:var(--s2);line-height:1.4}
 .chart-note svg{width:14px;height:14px;flex:none;margin-top:1px}
+.mini-chart{display:grid;gap:2px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);color:inherit;cursor:pointer}
+.mini-chart small{color:var(--muted);font-variant-numeric:tabular-nums}
+.mini-chart .line-chart{height:56px;margin:var(--s2) 0 0}
+.mini-chart:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

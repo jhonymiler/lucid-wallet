@@ -371,6 +371,7 @@ function renderAssets(body, b, staleAt = null) {
   fill(body, 
     h('div', { class: 'row between' }, intro(t('tab.assets'), t('assets.text')), slots.total),
     staleAt ? staleNote(staleAt) : null,
+    st.showPrices && !staleAt ? miniChart() : null,
     balanceCard(b.native, slots.native),
     h('div', { class: 'row' },
       st.account.watch ? null : h('button', { class: 'btn primary grow', onclick: () => show('send') }, icon('send'), t('tab.send')),
@@ -1238,6 +1239,25 @@ const commands = () => {
 };
 
 // ---------- chart: the account's value over time, or a token's price ----------
+/** `[kind, "+US$ 0.12 (+3.4%)"]` from the first to the last point. */
+function valueChange(points) {
+  const first = points[0][1], diff = points.at(-1)[1] - first;
+  const pct = first ? ` (${new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2, signDisplay: 'always' }).format(diff / first)})` : '';
+  return [diff > 0 ? 'good' : diff < 0 ? 'danger' : '', `${diff < 0 ? '−' : '+'}${usd(Math.abs(diff))}${pct}`];
+}
+
+/** The week's line on the assets screen; opens the chart. Stays hidden without at least two points. */
+function miniChart() {
+  const card = h('button', { class: 'mini-chart', hidden: true, title: t('chart.open'), onclick: () => show('chart') });
+  call('valueHistory', { range: '1w' }).then((r) => {
+    if (!card.isConnected || !(r?.points?.length >= 2)) return;
+    const [kind, change] = valueChange(r.points);
+    fill(card, h('div', { class: 'row between' }, h('small', {}, t('chart.title')), h('small', { class: `badge ${kind}` }, `${change} · ${t('chart.range.1w')}`)),
+      lineChart(r.points, kind));
+    card.hidden = false;
+  }).catch(() => {});
+  return card;
+}
 const RANGES = ['1d', '1w', '1m', '1y'];
 
 async function chartView(body, setFooter, arg) {
@@ -1257,13 +1277,11 @@ async function chartView(body, setFooter, arg) {
   if (!body.isConnected) return;
   if (!points) return fill(out, notice('', 'info', t('chart.unavailable')));
   if (points.length < 2) return fill(out, notice('', 'clock', t('chart.building'), t('chart.buildingText')));
-  const first = points[0][1], last = points.at(-1)[1], diff = last - first;
-  const kind = diff > 0 ? 'good' : diff < 0 ? 'danger' : '';
-  const pct = first ? ` (${new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2, signDisplay: 'always' }).format(diff / first)})` : '';
+  const [kind, change] = valueChange(points);
   const values = points.map((p) => p[1]);
   fill(out,
-    h('strong', { class: 'chart-value' }, usd(last)),
-    h('small', { class: `badge ${kind}` }, `${diff < 0 ? '−' : '+'}${usd(Math.abs(diff))}${pct}`),
+    h('strong', { class: 'chart-value' }, usd(points.at(-1)[1])),
+    h('small', { class: `badge ${kind}` }, change),
     lineChart(points, kind),
     h('div', { class: 'row between' }, h('small', {}, t('chart.low', { value: usd(Math.min(...values)) })), h('small', {}, t('chart.high', { value: usd(Math.max(...values)) }))),
     r.estimatedUntil ? h('small', { class: 'chart-note' }, icon('info'), t('chart.estimated', { date: new Date(r.estimatedUntil).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) })) : null);

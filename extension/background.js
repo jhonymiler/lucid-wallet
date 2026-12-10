@@ -916,6 +916,18 @@ async function installPhishingRules() {
 }
 api.runtime.onInstalled.addListener(() => installPhishingRules().catch((e) => console.error('phishing rules', e)));
 ready.then(() => updateBadge()).catch(() => {});
+// Low system addresses (Polygon's 0x…1010 MATIC) mirror the native coin; older versions added them on their own, which
+// counted the native balance twice. Drop them, and the value history recorded with the double count.
+ready.then(async () => {
+  const SYSTEM = /^0x0{30}/;
+  const tokens = await store.get('tokens', {});
+  const hit = Object.keys(tokens).filter((c) => tokens[c].some((tk) => SYSTEM.test(tk.address)));
+  if (!hit.length) return;
+  for (const c of hit) tokens[c] = tokens[c].filter((tk) => !SYSTEM.test(tk.address));
+  const history = await store.get('portfolio', {});
+  for (const k of Object.keys(history)) if (hit.includes(k.split(':')[0])) delete history[k];
+  await Promise.all([store.set('tokens', tokens), store.set('portfolio', history)]);
+}).catch((e) => console.warn('system tokens', e));
 
 let phishLoaded = null;
 // Verdict for a site that asks something of the wallet (shown in the approval window).
