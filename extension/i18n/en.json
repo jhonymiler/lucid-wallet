@@ -681,5 +681,22 @@
   "notifications.now": "just now",
   "notifications.minutesAgo": "{n}m ago",
   "notifications.hoursAgo": "{n}h ago",
-  "notifications.daysAgo": "{n}d ago"
+  "notifications.daysAgo": "{n}d ago",
+  "chart.open": "Chart",
+  "chart.title": "Portfolio",
+  "chart.text": "This account's value in US dollars on this network.",
+  "chart.price": "{symbol} price",
+  "chart.priceText": "Approximate US dollar price from DefiLlama.",
+  "chart.subject": "What to chart",
+  "chart.range": "Period",
+  "chart.range.1d": "1D",
+  "chart.range.1w": "1W",
+  "chart.range.1m": "1M",
+  "chart.range.1y": "1Y",
+  "chart.unavailable": "No price history for this network.",
+  "chart.building": "The history is being built",
+  "chart.buildingText": "Lucid records this account's value once an hour while the browser is open. Come back later to see the line grow.",
+  "chart.low": "Low {value}",
+  "chart.high": "High {value}",
+  "chart.estimated": "Before {date} the line is an estimate: what you hold today, at past prices."
 }

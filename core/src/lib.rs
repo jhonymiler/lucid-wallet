@@ -9,6 +9,7 @@ pub mod intent;
 pub mod notify;
 pub mod payment;
 pub mod phishing;
+pub mod portfolio;
 pub mod qr;
 pub mod sign;
 pub mod simulate;

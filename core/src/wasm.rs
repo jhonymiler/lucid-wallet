@@ -1,6 +1,6 @@
 //! JS bindings. Everything crosses the boundary as strings/JSON to keep the surface small.
 
-use crate::{abi, diagnose, fees, i18n, intent, notify, payment, qr, sign, vault};
+use crate::{abi, diagnose, fees, i18n, intent, notify, payment, portfolio, qr, sign, vault};
 use alloy_primitives::{Address, U256, hex};
 use wasm_bindgen::prelude::*;
 
@@ -249,6 +249,13 @@ pub fn typed_data_hashes(typed_json: &str, chain_id: u64) -> Result<String, JsEr
 pub fn assemble_typed_signature(typed_json: &str, chain_id: u64, from: &str, v: u32, r: &str, s: &str) -> Result<String, JsError> {
     let (_, _, full) = sign::typed_data_hashes(typed_json, chain_id).map_err(err)?;
     sign::assemble_signature(full, addr(from)?, v.into(), r, s).map_err(err)
+}
+
+/// The value history to keep: `points_json` and the result are `[[time_ms, value], ...]`, oldest first.
+#[wasm_bindgen]
+pub fn portfolio_compact(points_json: &str, now: f64) -> Result<String, JsError> {
+    let points: Vec<(u64, f64)> = serde_json::from_str(points_json).map_err(err)?;
+    json(&portfolio::compact(&points, now as u64))
 }
 
 /// `{"kind": "received" | "unexpected", "amount": wei}` for a native balance change worth an alert, or "".

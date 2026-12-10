@@ -681,5 +681,22 @@
   "notifications.now": "たった今",
   "notifications.minutesAgo": "{n}分前",
   "notifications.hoursAgo": "{n}時間前",
-  "notifications.daysAgo": "{n}日前"
+  "notifications.daysAgo": "{n}日前",
+  "chart.open": "チャート",
+  "chart.title": "ポートフォリオ",
+  "chart.text": "このネットワークでのこのアカウントの米ドル評価額。",
+  "chart.price": "{symbol} の価格",
+  "chart.priceText": "DefiLlama による概算の米ドル価格。",
+  "chart.subject": "表示する対象",
+  "chart.range": "期間",
+  "chart.range.1d": "1日",
+  "chart.range.1w": "1週",
+  "chart.range.1m": "1か月",
+  "chart.range.1y": "1年",
+  "chart.unavailable": "このネットワークの価格履歴はありません。",
+  "chart.building": "履歴を作成中です",
+  "chart.buildingText": "ブラウザが開いている間、Lucid はこのアカウントの評価額を1時間に1回記録します。後でもう一度ご覧ください。",
+  "chart.low": "安値 {value}",
+  "chart.high": "高値 {value}",
+  "chart.estimated": "{date} より前は推定値です：現在の保有量を過去の価格で計算しています。"
 }

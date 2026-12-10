@@ -681,5 +681,22 @@
   "notifications.now": "agora",
   "notifications.minutesAgo": "{n}min atrás",
   "notifications.hoursAgo": "{n}h atrás",
-  "notifications.daysAgo": "{n}d atrás"
+  "notifications.daysAgo": "{n}d atrás",
+  "chart.open": "Gráfico",
+  "chart.title": "Portfólio",
+  "chart.text": "O valor desta conta em dólares nesta rede.",
+  "chart.price": "Preço de {symbol}",
+  "chart.priceText": "Preço aproximado em dólares, do DefiLlama.",
+  "chart.subject": "O que mostrar",
+  "chart.range": "Período",
+  "chart.range.1d": "1D",
+  "chart.range.1w": "1S",
+  "chart.range.1m": "1M",
+  "chart.range.1y": "1A",
+  "chart.unavailable": "Sem histórico de preço nesta rede.",
+  "chart.building": "O histórico está sendo montado",
+  "chart.buildingText": "A Lucid registra o valor desta conta uma vez por hora enquanto o navegador está aberto. Volte mais tarde para ver a linha crescer.",
+  "chart.low": "Mínima {value}",
+  "chart.high": "Máxima {value}",
+  "chart.estimated": "Antes de {date} a linha é uma estimativa: o que você tem hoje, aos preços do passado."
 }
