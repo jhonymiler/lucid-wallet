@@ -674,5 +674,12 @@
   "send.linkNetwork": "Bu ödeme bağlantısı {network} içindir. Önce o ağa geçin.",
   "send.linkTitle": "{ref} talebi ödeniyor",
   "send.linkText": "Lucid talebin referansını işleme yazar; böylece alıcı, tutar değişse bile bu ödemeyi bulur.",
-  "request.action": "Talep et"
+  "request.action": "Talep et",
+  "header.notifications": "Bildirimler",
+  "notifications.title": "Bildirimler",
+  "notifications.empty": "Henüz bildirim yok.",
+  "notifications.now": "az önce",
+  "notifications.minutesAgo": "{n}dk önce",
+  "notifications.hoursAgo": "{n}sa önce",
+  "notifications.daysAgo": "{n}g önce"
 }

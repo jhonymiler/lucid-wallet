@@ -674,5 +674,12 @@
   "send.linkNetwork": "Dieser Zahlungslink ist für {network}. Wechsle zuerst zu diesem Netzwerk.",
   "send.linkTitle": "Zahlung für Anforderung {ref}",
   "send.linkText": "Lucid schreibt die Referenz der Anforderung in die Transaktion, damit der Empfänger diese Zahlung auch bei geändertem Betrag findet.",
-  "request.action": "Anfordern"
+  "request.action": "Anfordern",
+  "header.notifications": "Benachrichtigungen",
+  "notifications.title": "Benachrichtigungen",
+  "notifications.empty": "Noch keine Benachrichtigungen.",
+  "notifications.now": "gerade eben",
+  "notifications.minutesAgo": "vor {n} Min.",
+  "notifications.hoursAgo": "vor {n} Std.",
+  "notifications.daysAgo": "vor {n} T."
 }

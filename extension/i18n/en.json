@@ -674,5 +674,12 @@
   "send.linkNetwork": "This payment link is for {network}. Switch to that network first.",
   "send.linkTitle": "Paying request {ref}",
   "send.linkText": "Lucid writes the request's reference into the transaction, so the receiver finds this payment even if the amount changes.",
-  "request.action": "Request"
+  "request.action": "Request",
+  "header.notifications": "Notifications",
+  "notifications.title": "Notifications",
+  "notifications.empty": "No notifications yet.",
+  "notifications.now": "just now",
+  "notifications.minutesAgo": "{n}m ago",
+  "notifications.hoursAgo": "{n}h ago",
+  "notifications.daysAgo": "{n}d ago"
 }

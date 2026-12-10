@@ -674,5 +674,12 @@
   "send.linkNetwork": "Ce lien de paiement concerne {network}. Passez d'abord sur ce réseau.",
   "send.linkTitle": "Paiement de la demande {ref}",
   "send.linkText": "Lucid inscrit la référence de la demande dans la transaction : le destinataire retrouve ce paiement même si le montant change.",
-  "request.action": "Demander"
+  "request.action": "Demander",
+  "header.notifications": "Notifications",
+  "notifications.title": "Notifications",
+  "notifications.empty": "Aucune notification.",
+  "notifications.now": "à l'instant",
+  "notifications.minutesAgo": "il y a {n} min",
+  "notifications.hoursAgo": "il y a {n} h",
+  "notifications.daysAgo": "il y a {n} j"
 }

@@ -674,5 +674,12 @@
   "send.linkNetwork": "此付款链接属于 {network}。请先切换到该网络。",
   "send.linkTitle": "正在支付请求 {ref}",
   "send.linkText": "Lucid 会把请求的参考号写入交易，即使金额变化，收款方也能找到这笔付款。",
-  "request.action": "收款"
+  "request.action": "收款",
+  "header.notifications": "通知",
+  "notifications.title": "通知",
+  "notifications.empty": "暂无通知。",
+  "notifications.now": "刚刚",
+  "notifications.minutesAgo": "{n}分钟前",
+  "notifications.hoursAgo": "{n}小时前",
+  "notifications.daysAgo": "{n}天前"
 }

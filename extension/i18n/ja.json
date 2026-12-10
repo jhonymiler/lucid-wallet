@@ -674,5 +674,12 @@
   "send.linkNetwork": "この支払いリンクは {network} 用です。先にそのネットワークに切り替えてください。",
   "send.linkTitle": "請求 {ref} の支払い",
   "send.linkText": "Lucid は請求の参照をトランザクションに書き込みます。金額が変わっても受取人はこの支払いを見つけられます。",
-  "request.action": "請求"
+  "request.action": "請求",
+  "header.notifications": "通知",
+  "notifications.title": "通知",
+  "notifications.empty": "通知はありません。",
+  "notifications.now": "たった今",
+  "notifications.minutesAgo": "{n}分前",
+  "notifications.hoursAgo": "{n}時間前",
+  "notifications.daysAgo": "{n}日前"
 }

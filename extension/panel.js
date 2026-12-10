@@ -46,6 +46,8 @@ function header() {
   return h('header', { class: 'wallet-header' },
     h('div', { class: 'row between top' }, brandMark(),
       h('div', { class: 'row tools' },
+        h('button', { class: 'btn ghost icon bell-btn', title: t('header.notifications'), 'aria-label': t('header.notifications'), onclick: () => show('notifications') },
+          icon('bell'), st.unreadNotifications > 0 ? h('span', { class: 'bell-indicator' }, st.unreadNotifications > 9 ? '9+' : String(st.unreadNotifications)) : null),
         h('button', { class: 'btn ghost icon', title: t('header.palette'), 'aria-label': t('header.palette'), onclick: () => show('palette') }, icon('command')),
         h('button', { class: 'btn ghost icon', title: POPUP ? t('header.toPanel') : t('header.toPopup'), 'aria-label': t('header.switchMode'), onclick: switchMode }, icon('panel')),
         h('button', { class: 'btn ghost icon', title: t('settings.title'), 'aria-label': t('settings.title'), onclick: () => show('settings') }, icon('gear')),
@@ -1231,6 +1233,35 @@ const commands = () => {
   ];
 };
 
+function notificationIcon(id) {
+  const p = id.split(':')[0];
+  return { received: 'receive', unexpected: 'alert', tx: 'send', token: 'wallet', paid: 'check' }[p] ?? 'bell';
+}
+
+function timeAgo(ms) {
+  const s = Math.floor((Date.now() - ms) / 1000);
+  if (s < 60) return t('notifications.now');
+  const m = Math.floor(s / 60);
+  if (m < 60) return t('notifications.minutesAgo', { n: m });
+  const h = Math.floor(m / 60);
+  if (h < 24) return t('notifications.hoursAgo', { n: h });
+  return t('notifications.daysAgo', { n: Math.floor(h / 24) });
+}
+
+async function notificationsView(body) {
+  const items = await call('markNotificationsRead');
+  st.unreadNotifications = 0;
+  if (!items.length) { fill(body, intro(t('notifications.title')), notice('', 'bell', t('notifications.empty'))); return; }
+  fill(body, intro(t('notifications.title')),
+    ...items.slice().reverse().map((n) =>
+      h('div', { class: 'notification-row' },
+        icon(notificationIcon(n.id)),
+        h('div', { class: 'grow' },
+          h('strong', {}, n.title),
+          h('small', {}, n.message)),
+        h('small', { class: 'muted' }, timeAgo(n.time)))));
+}
+
 function paletteView(body) {
   const COMMANDS = commands();
   const input = h('input', { class: 'search', placeholder: t('palette.placeholder'), 'aria-label': t('palette.label') });
@@ -1288,6 +1319,7 @@ const VIEWS = {
   settings: { run: settingsView, tab: null },
   contacts: { run: contactsView, tab: null },
   tx: { run: txView, tab: 'activity' },
+  notifications: { run: notificationsView, tab: null },
   palette: { run: paletteView, tab: null },
 };
 const OVERLAYS = Object.keys(VIEWS).filter((k) => VIEWS[k].tab === null);

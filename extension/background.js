@@ -642,7 +642,18 @@ api.notifications?.onClicked.addListener((id) => {
   api.windows.create({ url: api.runtime.getURL('panel.html?popup'), type: 'popup', width: 400, height: 680 });
 });
 
+async function updateBadge() {
+  const items = await store.get('notifications', []);
+  const count = items.filter((n) => !n.read).length;
+  api.action.setBadgeText({ text: count > 0 ? String(count) : '' });
+  api.action.setBadgeBackgroundColor({ color: '#E85D2A' });
+}
+
 async function notifyUser(id, title, message) {
+  const items = await store.get('notifications', []);
+  items.push({ id, title, message, time: Date.now(), read: false });
+  await store.set('notifications', items.slice(-200));
+  updateBadge();
   if (!api.notifications || !(await store.get('notify', true))) return;
   api.notifications.create(`${id}:${Date.now()}`, { type: 'basic', iconUrl: api.runtime.getURL('icon-128.png'), title, message });
 }
@@ -824,6 +835,7 @@ async function installPhishingRules() {
   await dnr.updateDynamicRules({ removeRuleIds: old, addRules });
 }
 api.runtime.onInstalled.addListener(() => installPhishingRules().catch((e) => console.error('phishing rules', e)));
+ready.then(() => updateBadge()).catch(() => {});
 
 let phishLoaded = null;
 // Verdict for a site that asks something of the wallet (shown in the approval window).
@@ -1032,6 +1044,14 @@ async function broadcast(event, data) {
 // ---------- extension pages API (panel + confirm window) ----------
 const handlers = {
   ping: () => true,
+  async getNotifications() { return await store.get('notifications', []); },
+  async markNotificationsRead() {
+    const items = await store.get('notifications', []);
+    for (const n of items) n.read = true;
+    await store.set('notifications', items);
+    updateBadge();
+    return items;
+  },
   async language() {
     await ready;
     return { current: resolveLang(await store.get('lang')), list: JSON.parse(core.languages()) };
@@ -1275,7 +1295,8 @@ const handlers = {
       accounts: s.accounts.map((a) => ({ ...a, imported: imported(a) })), account: s.account && { ...s.account, imported: imported(s.account) },
       imported: imported(s.account), canDerive: !!k?.wallets.some((w) => !isKey(w.secret)),
       lockMinutes: await store.get('lockMinutes', LOCK_MINUTES), lockChoices: LOCK_CHOICES, uiMode: await store.get('uiMode', 'panel'), showPrices: await store.get('showPrices', true),
-      useIndexer: await store.get('useIndexer', true), notify: await store.get('notify', true), indexer: !!BLOCKSCOUT[s.chainId] };
+      useIndexer: await store.get('useIndexer', true), notify: await store.get('notify', true), indexer: !!BLOCKSCOUT[s.chainId],
+      unreadNotifications: (await store.get('notifications', [])).filter((n) => !n.read).length };
   },
   async generate({ entropyHex = '', words = 12 }) {
     await ready;
