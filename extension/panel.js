@@ -1250,7 +1250,7 @@ function timeAgo(ms) {
 
 async function notificationsView(body) {
   const items = await call('markNotificationsRead');
-  render();
+  st.unreadNotifications = 0;
   if (!items.length) { fill(body, intro(t('notifications.title')), notice('', 'bell', t('notifications.empty'))); return; }
   fill(body, intro(t('notifications.title')),
     ...items.slice().reverse().map((n) =>
