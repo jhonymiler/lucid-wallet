@@ -697,5 +697,6 @@
   "chart.building": "История собирается",
   "chart.buildingText": "Lucid записывает стоимость этого счёта раз в час, пока открыт браузер. Загляните позже.",
   "chart.low": "Мин. {value}",
-  "chart.high": "Макс. {value}"
+  "chart.high": "Макс. {value}",
+  "chart.estimated": "До {date} линия — оценка: ваши текущие активы по прошлым ценам."
 }

@@ -697,5 +697,6 @@
   "chart.building": "Geçmiş oluşturuluyor",
   "chart.buildingText": "Lucid, tarayıcı açıkken bu hesabın değerini saatte bir kaydeder. Çizginin büyüdüğünü görmek için sonra tekrar bakın.",
   "chart.low": "En düşük {value}",
-  "chart.high": "En yüksek {value}"
+  "chart.high": "En yüksek {value}",
+  "chart.estimated": "{date} öncesi bir tahmindir: bugün sahip olduklarınız, geçmiş fiyatlarla."
 }

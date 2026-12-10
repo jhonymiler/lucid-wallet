@@ -697,5 +697,6 @@
   "chart.building": "正在建立历史记录",
   "chart.buildingText": "浏览器打开期间，Lucid 每小时记录一次此账户的价值。稍后再来查看。",
   "chart.low": "最低 {value}",
-  "chart.high": "最高 {value}"
+  "chart.high": "最高 {value}",
+  "chart.estimated": "{date} 之前为估算值：按过去的价格计算您当前的持仓。"
 }

@@ -1238,23 +1238,22 @@ const commands = () => {
 };
 
 // ---------- chart: the account's value over time, or a token's price ----------
-const RANGE_DAYS = { '1d': 1, '1w': 7, '1m': 30, '1y': 365 };
+const RANGES = ['1d', '1w', '1m', '1y'];
 
 async function chartView(body, setFooter, arg) {
   const { token = null, symbol = '', range = '1w' } = arg ?? {};
   const open = (a) => show('chart', { token, symbol, range, ...a });
   const chip = (on, label, onclick) => h('button', { class: `chip${on ? ' is-selected' : ''}`, role: 'tab', 'aria-selected': String(on), onclick }, label);
   const ranges = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('chart.range') },
-    Object.keys(RANGE_DAYS).map((r) => chip(r === range, t(`chart.range.${r}`), () => open({ range: r }))));
+    RANGES.map((r) => chip(r === range, t(`chart.range.${r}`), () => open({ range: r }))));
   const assets = [{ address: 'native', symbol: st.network.symbol }, ...(lastBalances?.tokens ?? [])];
   const pick = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('chart.subject') },
     chip(!token, t('chart.title'), () => open({ token: null, symbol: '' })),
     assets.map((tk) => chip(token === tk.address, tk.symbol, () => open({ token: tk.address, symbol: tk.symbol }))));
   const out = h('div', { class: 'chart-card' }, skeleton(t('assets.loading')));
   fill(body, intro(token ? t('chart.price', { symbol }) : t('chart.title'), token ? t('chart.priceText') : t('chart.text')), pick, out, ranges);
-  const since = Date.now() - RANGE_DAYS[range] * 86_400_000;
-  const points = token ? (await call('priceChart', { token, range }).catch(() => null))?.points
-    : (await call('valueHistory').catch(() => [])).filter((p) => p[0] >= since);
+  const r = await call(token ? 'priceChart' : 'valueHistory', { token, range }).catch(() => null);
+  const points = r?.points;
   if (!body.isConnected) return;
   if (!points) return fill(out, notice('', 'info', t('chart.unavailable')));
   if (points.length < 2) return fill(out, notice('', 'clock', t('chart.building'), t('chart.buildingText')));
@@ -1266,7 +1265,8 @@ async function chartView(body, setFooter, arg) {
     h('strong', { class: 'chart-value' }, usd(last)),
     h('small', { class: `badge ${kind}` }, `${diff < 0 ? '−' : '+'}${usd(Math.abs(diff))}${pct}`),
     lineChart(points, kind),
-    h('div', { class: 'row between' }, h('small', {}, t('chart.low', { value: usd(Math.min(...values)) })), h('small', {}, t('chart.high', { value: usd(Math.max(...values)) }))));
+    h('div', { class: 'row between' }, h('small', {}, t('chart.low', { value: usd(Math.min(...values)) })), h('small', {}, t('chart.high', { value: usd(Math.max(...values)) }))),
+    r.estimatedUntil ? h('small', { class: 'chart-note' }, icon('info'), t('chart.estimated', { date: new Date(r.estimatedUntil).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) })) : null);
 }
 
 function notificationIcon(id) {

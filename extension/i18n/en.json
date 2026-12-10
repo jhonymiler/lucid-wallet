@@ -697,5 +697,6 @@
   "chart.building": "The history is being built",
   "chart.buildingText": "Lucid records this account's value once an hour while the browser is open. Come back later to see the line grow.",
   "chart.low": "Low {value}",
-  "chart.high": "High {value}"
+  "chart.high": "High {value}",
+  "chart.estimated": "Before {date} the line is an estimate: what you hold today, at past prices."
 }

@@ -697,5 +697,6 @@
   "chart.building": "O histórico está sendo montado",
   "chart.buildingText": "A Lucid registra o valor desta conta uma vez por hora enquanto o navegador está aberto. Volte mais tarde para ver a linha crescer.",
   "chart.low": "Mínima {value}",
-  "chart.high": "Máxima {value}"
+  "chart.high": "Máxima {value}",
+  "chart.estimated": "Antes de {date} a linha é uma estimativa: o que você tem hoje, aos preços do passado."
 }
