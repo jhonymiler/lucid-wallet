@@ -78,6 +78,7 @@ const ICONS = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/>',
   book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -92,8 +93,22 @@ export function icon(name) {
   return svg;
 }
 
+/** A line chart of `[[time, value], ...]` (at least 2 points), scaled to fit. kind: '' | good | danger */
+export function lineChart(points, kind = '') {
+  const W = 320, H = 120, NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const x = (v) => (x1 === x0 ? W / 2 : ((v - x0) / (x1 - x0)) * W);
+  const y = (v) => (y1 === y0 ? H / 2 : H - 4 - ((v - y0) / (y1 - y0)) * (H - 8));
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('');
+  const svg = el('svg', { class: `line-chart ${kind}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img' });
+  svg.append(el('path', { d: `${line}L${W} ${H}L0 ${H}Z`, class: 'area' }), el('path', { d: line, class: 'line' }));
+  return svg;
+}
+
 /** kind: '' | good | warn | danger */
-export const badge = (kind, iconName, text, pill = false) =>
+export const badge =(kind, iconName, text, pill = false) =>
   h('span', { class: `badge ${kind}${pill ? ' pill' : ''}` }, iconName ? icon(iconName) : null, text);
 
 export const notice = (kind, iconName, head, ...body) =>

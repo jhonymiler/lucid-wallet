@@ -681,5 +681,21 @@
   "notifications.now": "방금",
   "notifications.minutesAgo": "{n}분 전",
   "notifications.hoursAgo": "{n}시간 전",
-  "notifications.daysAgo": "{n}일 전"
+  "notifications.daysAgo": "{n}일 전",
+  "chart.open": "차트",
+  "chart.title": "포트폴리오",
+  "chart.text": "이 네트워크에서 이 계정의 미국 달러 가치.",
+  "chart.price": "{symbol} 가격",
+  "chart.priceText": "DefiLlama 제공 대략적인 미국 달러 가격.",
+  "chart.subject": "표시할 항목",
+  "chart.range": "기간",
+  "chart.range.1d": "1일",
+  "chart.range.1w": "1주",
+  "chart.range.1m": "1개월",
+  "chart.range.1y": "1년",
+  "chart.unavailable": "이 네트워크의 가격 기록이 없습니다.",
+  "chart.building": "기록을 만드는 중입니다",
+  "chart.buildingText": "브라우저가 열려 있는 동안 Lucid가 이 계정의 가치를 1시간마다 기록합니다. 나중에 다시 확인하세요.",
+  "chart.low": "최저 {value}",
+  "chart.high": "최고 {value}"
 }

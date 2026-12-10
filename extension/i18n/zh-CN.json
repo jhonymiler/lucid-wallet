@@ -681,5 +681,21 @@
   "notifications.now": "刚刚",
   "notifications.minutesAgo": "{n}分钟前",
   "notifications.hoursAgo": "{n}小时前",
-  "notifications.daysAgo": "{n}天前"
+  "notifications.daysAgo": "{n}天前",
+  "chart.open": "图表",
+  "chart.title": "资产组合",
+  "chart.text": "此账户在该网络上的美元价值。",
+  "chart.price": "{symbol} 价格",
+  "chart.priceText": "来自 DefiLlama 的近似美元价格。",
+  "chart.subject": "显示内容",
+  "chart.range": "时间段",
+  "chart.range.1d": "1天",
+  "chart.range.1w": "1周",
+  "chart.range.1m": "1月",
+  "chart.range.1y": "1年",
+  "chart.unavailable": "此网络没有价格历史。",
+  "chart.building": "正在建立历史记录",
+  "chart.buildingText": "浏览器打开期间，Lucid 每小时记录一次此账户的价值。稍后再来查看。",
+  "chart.low": "最低 {value}",
+  "chart.high": "最高 {value}"
 }

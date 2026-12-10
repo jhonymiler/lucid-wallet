@@ -323,3 +323,14 @@ details.more summary{font-size:13px;color:var(--text)}
 /* a list row that holds a form (unmatched payments): stacked, not in one line */
 .list-row.stack{display:grid;align-items:stretch}
 .list-row.stack select{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 8px;font-size:var(--fs-sm);font-weight:600;color:var(--text)}
+/* Chart view: account value or token price over time */
+.chart-card{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4)}
+.chart-value{font-size:28px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.line-chart{width:100%;height:120px;margin:var(--s3) 0 var(--s1);color:var(--muted)}
+.line-chart.good{color:var(--good)}
+.line-chart.danger{color:var(--danger)}
+.line-chart .line{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.line-chart .area{fill:currentColor;opacity:.12;stroke:none}
+.chart-card small{color:var(--muted);font-variant-numeric:tabular-nums}
+.link-row{all:unset;cursor:pointer;flex:1;min-width:0}
+.link-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}

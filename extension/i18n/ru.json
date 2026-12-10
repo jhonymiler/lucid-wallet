@@ -681,5 +681,21 @@
   "notifications.now": "только что",
   "notifications.minutesAgo": "{n} мин. назад",
   "notifications.hoursAgo": "{n} ч. назад",
-  "notifications.daysAgo": "{n} д. назад"
+  "notifications.daysAgo": "{n} д. назад",
+  "chart.open": "График",
+  "chart.title": "Портфель",
+  "chart.text": "Стоимость этого счёта в долларах США в этой сети.",
+  "chart.price": "Цена {symbol}",
+  "chart.priceText": "Примерная цена в долларах США от DefiLlama.",
+  "chart.subject": "Что показать",
+  "chart.range": "Период",
+  "chart.range.1d": "1Д",
+  "chart.range.1w": "1Н",
+  "chart.range.1m": "1М",
+  "chart.range.1y": "1Г",
+  "chart.unavailable": "Для этой сети нет истории цен.",
+  "chart.building": "История собирается",
+  "chart.buildingText": "Lucid записывает стоимость этого счёта раз в час, пока открыт браузер. Загляните позже.",
+  "chart.low": "Мин. {value}",
+  "chart.high": "Макс. {value}"
 }

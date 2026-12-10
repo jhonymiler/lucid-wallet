@@ -1,5 +1,5 @@
 import {
-  api, call, h, fill, short, icon, badge, notice, intro, kv, mono, coin, brandMark, intentCard, simulationCard, checks, blockedNotice, accountLabel,
+  api, call, h, fill, short, icon, badge, notice, lineChart, intro, kv, mono, coin, brandMark, intentCard, simulationCard, checks, blockedNotice, accountLabel,
   errorBox, skeleton, toast, copy, keepAlive, t, lang, loadLang, loadLogos, netLogo, nativeLogo, tokenLogo,
 } from './ui.js';
 
@@ -376,12 +376,16 @@ function renderAssets(body, b, staleAt = null) {
       st.account.watch ? null : h('button', { class: 'btn primary grow', onclick: () => show('send') }, icon('send'), t('tab.send')),
       h('button', { class: 'btn grow', onclick: () => show('receive') }, icon('receive'), t('receive.title')),
       h('button', { class: 'btn grow', onclick: () => show('requests') }, icon('qr'), t('request.action')),
+      st.showPrices ? h('button', { class: 'btn icon', title: t('chart.open'), 'aria-label': t('chart.open'), onclick: () => show('chart') }, icon('chart')) : null,
       h('button', { class: 'btn icon', title: t('assets.checkAgain'), 'aria-label': t('assets.checkAgain'), onclick: () => show('assets') }, icon('refresh'))),
     b.tokens.length
       ? h('div', { class: 'stack tight' },
         h('div', { class: 'row between' }, h('h3', {}, t('assets.tokens')), h('small', {}, t('assets.count', { count: b.tokens.length }))),
         h('div', { class: 'asset-list' }, b.tokens.map((tk) => h('div', { class: 'asset-row' }, coin(tk.symbol, '', tokenLogo(st.chainId, tk.address)),
-          h('div', { class: 'grow' }, h('strong', {}, tk.name ?? tk.symbol), h('small', {}, tk.symbol)),
+          st.showPrices
+            ? h('button', { class: 'grow link-row', title: t('chart.price', { symbol: tk.symbol }), onclick: () => show('chart', { token: tk.address, symbol: tk.symbol }) },
+              h('strong', {}, tk.name ?? tk.symbol), h('small', {}, tk.symbol))
+            : h('div', { class: 'grow' }, h('strong', {}, tk.name ?? tk.symbol), h('small', {}, tk.symbol)),
           h('div', { class: 'balance' }, tk.display == null ? '—' : fmtAmount(tk.display), h('br'), slots[tk.address], statusBadge(tk)),
           h('button', {
             class: 'btn ghost icon', title: t('assets.hide'), 'aria-label': t('assets.hideNamed', { symbol: tk.symbol }),
@@ -1233,6 +1237,38 @@ const commands = () => {
   ];
 };
 
+// ---------- chart: the account's value over time, or a token's price ----------
+const RANGE_DAYS = { '1d': 1, '1w': 7, '1m': 30, '1y': 365 };
+
+async function chartView(body, setFooter, arg) {
+  const { token = null, symbol = '', range = '1w' } = arg ?? {};
+  const open = (a) => show('chart', { token, symbol, range, ...a });
+  const chip = (on, label, onclick) => h('button', { class: `chip${on ? ' is-selected' : ''}`, role: 'tab', 'aria-selected': String(on), onclick }, label);
+  const ranges = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('chart.range') },
+    Object.keys(RANGE_DAYS).map((r) => chip(r === range, t(`chart.range.${r}`), () => open({ range: r }))));
+  const assets = [{ address: 'native', symbol: st.network.symbol }, ...(lastBalances?.tokens ?? [])];
+  const pick = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('chart.subject') },
+    chip(!token, t('chart.title'), () => open({ token: null, symbol: '' })),
+    assets.map((tk) => chip(token === tk.address, tk.symbol, () => open({ token: tk.address, symbol: tk.symbol }))));
+  const out = h('div', { class: 'chart-card' }, skeleton(t('assets.loading')));
+  fill(body, intro(token ? t('chart.price', { symbol }) : t('chart.title'), token ? t('chart.priceText') : t('chart.text')), pick, out, ranges);
+  const since = Date.now() - RANGE_DAYS[range] * 86_400_000;
+  const points = token ? (await call('priceChart', { token, range }).catch(() => null))?.points
+    : (await call('valueHistory').catch(() => [])).filter((p) => p[0] >= since);
+  if (!body.isConnected) return;
+  if (!points) return fill(out, notice('', 'info', t('chart.unavailable')));
+  if (points.length < 2) return fill(out, notice('', 'clock', t('chart.building'), t('chart.buildingText')));
+  const first = points[0][1], last = points.at(-1)[1], diff = last - first;
+  const kind = diff > 0 ? 'good' : diff < 0 ? 'danger' : '';
+  const pct = first ? ` (${new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 2, signDisplay: 'always' }).format(diff / first)})` : '';
+  const values = points.map((p) => p[1]);
+  fill(out,
+    h('strong', { class: 'chart-value' }, usd(last)),
+    h('small', { class: `badge ${kind}` }, `${diff < 0 ? '−' : '+'}${usd(Math.abs(diff))}${pct}`),
+    lineChart(points, kind),
+    h('div', { class: 'row between' }, h('small', {}, t('chart.low', { value: usd(Math.min(...values)) })), h('small', {}, t('chart.high', { value: usd(Math.max(...values)) }))));
+}
+
 function notificationIcon(id) {
   const p = id.split(':')[0];
   return { received: 'receive', unexpected: 'alert', tx: 'send', token: 'wallet', paid: 'check' }[p] ?? 'bell';
@@ -1320,6 +1356,7 @@ const VIEWS = {
   contacts: { run: contactsView, tab: null },
   tx: { run: txView, tab: 'activity' },
   notifications: { run: notificationsView, tab: null },
+  chart: { run: chartView, tab: 'assets' },
   palette: { run: paletteView, tab: null },
 };
 const OVERLAYS = Object.keys(VIEWS).filter((k) => VIEWS[k].tab === null);
