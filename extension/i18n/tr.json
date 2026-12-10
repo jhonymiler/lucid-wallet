@@ -698,5 +698,13 @@
   "chart.buildingText": "Lucid, tarayıcı açıkken bu hesabın değerini saatte bir kaydeder. Çizginin büyüdüğünü görmek için sonra tekrar bakın.",
   "chart.low": "En düşük {value}",
   "chart.high": "En yüksek {value}",
-  "chart.estimated": "{date} öncesi bir tahmindir: bugün sahip olduklarınız, geçmiş fiyatlarla."
+  "chart.estimated": "{date} öncesi bir tahmindir: bugün sahip olduklarınız, geçmiş fiyatlarla.",
+  "assets.totalPortfolio": "Toplam portföy",
+  "header.network": "Ağ seç: {name}",
+  "chart.value": "Portföy değeri",
+  "chart.dataTitle": "Yaklaşık piyasa verisi",
+  "chart.dataText": "Fiyatlar herkese açık bir API olan DefiLlama’dan gelir. Cüzdan adresiniz ona asla gönderilmez.",
+  "notifications.text": "Son cüzdan etkinliği ve güvenlik uyarıları.",
+  "notifications.markRead": "Tümünü okundu işaretle",
+  "header.back": "Varlıklara dön"
 }
