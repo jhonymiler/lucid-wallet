@@ -46,6 +46,11 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
 - Alerts: alarm `watch` (1 min) runs `watch()`: native balances of the first 10 accounts on the selected chain
   (`watchBalances`, the core's `balance_alert` decides), listed-token Transfer logs, and `activityLog()` status changes.
   Setting `notify` (default on). Headless browsers keep no notifications: the smoke test stubs `notifications.create`.
+  Every `notifyUser()` is also kept in storage `notifications` (newest 200): toolbar badge = unread count, the header bell opens
+  the `notifications` view, which marks them read.
+- Charts (`chart` view): storage `portfolio[chainId:addr]` = `[[ms, usd], ...]`, recorded at most hourly by `recordPortfolio()`
+  (from `watch()`, selected account only) and thinned by `core.portfolio_compact`; read with handler `valueHistory`
+  (handler `portfolio` is the accounts screen total). Token prices over time: `priceChart` (DefiLlama `/chart`).
 - Payment requests (`docs/PAYMENTS.md`): storage `requests` (`{ id, chainId, token, decimals, to, amount, code, tier, status, payment }`),
   stablecoins only (`STABLE` regex). `watchRequests()` (in `watch()`) scans incoming transfers, reads each tx's ERC-8021
   reference once (`referenceOf`), and `core.reconcile_payments` decides: reference → exact amount → code (unique only).

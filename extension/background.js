@@ -642,13 +642,25 @@ api.notifications?.onClicked.addListener((id) => {
   api.windows.create({ url: api.runtime.getURL('panel.html?popup'), type: 'popup', width: 400, height: 680 });
 });
 
+async function updateBadge() {
+  const items = await store.get('notifications', []);
+  const count = items.filter((n) => !n.read).length;
+  api.action.setBadgeText({ text: count > 0 ? String(count) : '' });
+  api.action.setBadgeBackgroundColor({ color: '#E85D2A' });
+}
+
 async function notifyUser(id, title, message) {
+  const items = await store.get('notifications', []);
+  items.push({ id, title, message, time: Date.now(), read: false });
+  await store.set('notifications', items.slice(-200));
+  updateBadge();
   if (!api.notifications || !(await store.get('notify', true))) return;
   api.notifications.create(`${id}:${Date.now()}`, { type: 'basic', iconUrl: api.runtime.getURL('icon-128.png'), title, message });
 }
 
 async function watch() {
   await ready;
+  await recordPortfolio().catch((e) => console.warn('portfolio', e));
   const notify = await store.get('notify', true);
   const s = await current();
   const log = await activityLog(); // also alerts when something this wallet sent is confirmed or fails
@@ -801,6 +813,85 @@ async function prices() {
   return { native: c[nativeKey]?.price ?? null, tokens: Object.fromEntries(tokens.map((tk) => [tk.address, c[`${slug}:${tk.address.toLowerCase()}`]?.price ?? null])) };
 }
 
+// ---------- portfolio: the selected account's USD value, recorded at most once an hour (core: portfolio.rs) ----------
+// shortcut: only the selected account on the selected chain is recorded; record every watched account if users ask.
+const PORTFOLIO_EVERY = 3_600_000;
+const portfolioKey = (s) => `${s.chainId}:${s.address.toLowerCase()}`;
+
+// DefiLlama coin id of the native coin or a token of the selected chain, or null.
+function llamaKey(s, token) {
+  if (s.net.testnet || s.net.local) return null;
+  const nativeId = NATIVE_PRICE_ID[s.net.symbol.toUpperCase()];
+  if (token === 'native') return nativeId ? `coingecko:${nativeId}` : null;
+  return LLAMA_CHAIN[s.chainId] ? `${LLAMA_CHAIN[s.chainId]}:${token.toLowerCase()}` : null;
+}
+
+/** What the selected account holds now, of the coins with a price: `[{ key, amount, price }]`, or null if a reading failed. */
+async function holdings(s) {
+  const px = await prices().catch(() => null);
+  if (px?.native == null) return null;
+  const tokens = ((await store.get('tokens', {}))[s.chainId] ?? []).filter((tk) => px.tokens[tk.address] != null);
+  const raw = await rpcBatch(s.chainId, [['eth_getBalance', [s.address, 'latest']],
+    ...tokens.map((tk) => ['eth_call', [{ to: tk.address, data: SEL.balanceOf + pad(s.address) }, 'latest']])]).catch(() => []);
+  // A missing reading would show as a dip: no value rather than a wrong one.
+  if (raw.length !== tokens.length + 1 || raw.some((v) => v == null)) return null;
+  const units = (v, decimals) => Number(core.format_units(BigInt(v === '0x' ? 0 : v).toString(), decimals));
+  return [{ key: llamaKey(s, 'native'), amount: units(raw[0], s.net.decimals), price: px.native },
+    ...tokens.map((tk, i) => ({ key: llamaKey(s, tk.address), amount: units(raw[i + 1], tk.decimals), price: px.tokens[tk.address] }))];
+}
+
+async function recordPortfolio() {
+  await ready;
+  const s = await current();
+  if (!s.address) return;
+  const all = await store.get('portfolio', {});
+  const points = all[portfolioKey(s)] ?? [];
+  if (Date.now() - (points.at(-1)?.[0] ?? 0) < PORTFOLIO_EVERY) return;
+  const held = await holdings(s);
+  if (!held) return;
+  points.push([Date.now(), Math.round(held.reduce((sum, x) => sum + x.amount * x.price, 0) * 100) / 100]);
+  all[portfolioKey(s)] = JSON.parse(core.portfolio_compact(JSON.stringify(points), Date.now()));
+  await store.set('portfolio', all);
+}
+
+// Range → DefiLlama chart query: how far back, how many points, how far apart.
+const CHART_RANGES = { '1d': [1, 25, '1h'], '1w': [7, 29, '6h'], '1m': [30, 31, '1d'], '1y': [365, 53, '1w'] };
+
+/** Past prices of several coins in one request: `{ key: { symbol, points: [[ms, usd], ...] } }`, or null. */
+async function llamaChart(keys, range) {
+  if (!keys.length || !(await store.get('showPrices', true))) return null;
+  const [days, span, period] = CHART_RANGES[range] ?? CHART_RANGES['1w'];
+  const start = Math.floor(Date.now() / 1000) - days * 86400;
+  const r = await fetch(`https://coins.llama.fi/chart/${keys.join(',')}?start=${start}&span=${span}&period=${period}`, { signal: AbortSignal.timeout(8000) })
+    .then((x) => x.json()).catch(() => null);
+  if (!r?.coins) return null;
+  return Object.fromEntries(Object.entries(r.coins).map(([k, c]) => [k, { symbol: c.symbol, points: c.prices.map((p) => [p.timestamp * 1000, p.price]) }]));
+}
+
+async function priceChart({ token, range }) {
+  const key = llamaKey(await current(), token);
+  return key ? ((await llamaChart([key], range)) ?? {})[key] ?? null : null;
+}
+
+/**
+ * The account's value over `range`: the recorded points, and before the first of them an estimate (today's holdings
+ * at past prices) so a new wallet has a line on day one. `estimatedUntil`: where the estimate ends, or null.
+ */
+async function valueHistory({ range }) {
+  await recordPortfolio().catch(() => {});
+  const s = await current();
+  const since = Date.now() - (CHART_RANGES[range] ?? CHART_RANGES['1w'])[0] * 86_400_000;
+  const recorded = ((await store.get('portfolio', {}))[portfolioKey(s)] ?? []).filter((p) => p[0] >= since);
+  const firstRecorded = recorded[0]?.[0] ?? Date.now();
+  const held = firstRecorded - since > PORTFOLIO_EVERY ? await holdings(s) : null;
+  const past = held && (await llamaChart(held.map((x) => x.key), range));
+  const grid = past?.[held[0].key]?.points.filter((p) => p[0] < firstRecorded) ?? [];
+  // A coin's price at the i-th step of the grid; its own series has the same steps, else its last known price.
+  const priceAt = (x, i) => past[x.key]?.points[i]?.[1] ?? x.price;
+  const estimate = grid.map(([t], i) => [t, Math.round(held.reduce((sum, x) => sum + x.amount * priceAt(x, i), 0) * 100) / 100]);
+  return { points: [...estimate, ...recorded], estimatedUntil: estimate.length ? firstRecorded : null };
+}
+
 // ---------- phishing sites (MetaMask's public eth-phishing-detect list, bundled) ----------
 // Navigation to a listed domain is redirected to blocked.html by the browser itself (declarativeNetRequest
 // dynamic rules, installed once): the background is not woken on every page. The regex substitution keeps the
@@ -824,6 +915,19 @@ async function installPhishingRules() {
   await dnr.updateDynamicRules({ removeRuleIds: old, addRules });
 }
 api.runtime.onInstalled.addListener(() => installPhishingRules().catch((e) => console.error('phishing rules', e)));
+ready.then(() => updateBadge()).catch(() => {});
+// Low system addresses (Polygon's 0x…1010 MATIC) mirror the native coin; older versions added them on their own, which
+// counted the native balance twice. Drop them, and the value history recorded with the double count.
+ready.then(async () => {
+  const SYSTEM = /^0x0{30}/;
+  const tokens = await store.get('tokens', {});
+  const hit = Object.keys(tokens).filter((c) => tokens[c].some((tk) => SYSTEM.test(tk.address)));
+  if (!hit.length) return;
+  for (const c of hit) tokens[c] = tokens[c].filter((tk) => !SYSTEM.test(tk.address));
+  const history = await store.get('portfolio', {});
+  for (const k of Object.keys(history)) if (hit.includes(k.split(':')[0])) delete history[k];
+  await Promise.all([store.set('tokens', tokens), store.set('portfolio', history)]);
+}).catch((e) => console.warn('system tokens', e));
 
 let phishLoaded = null;
 // Verdict for a site that asks something of the wallet (shown in the approval window).
@@ -1032,6 +1136,14 @@ async function broadcast(event, data) {
 // ---------- extension pages API (panel + confirm window) ----------
 const handlers = {
   ping: () => true,
+  async getNotifications() { return await store.get('notifications', []); },
+  async markNotificationsRead() {
+    const items = await store.get('notifications', []);
+    for (const n of items) n.read = true;
+    await store.set('notifications', items);
+    updateBadge();
+    return items;
+  },
   async language() {
     await ready;
     return { current: resolveLang(await store.get('lang')), list: JSON.parse(core.languages()) };
@@ -1082,6 +1194,8 @@ const handlers = {
     return { index };
   },
   prices: () => prices(),
+  valueHistory: (q) => valueHistory(q),
+  priceChart: (q) => priceChart(q),
   // Every account's balance on the selected network, for the "all accounts" total. One RPC per read:
   // quick totals, not the 3-source verification of the assets tab.
   async portfolio() {
@@ -1275,7 +1389,8 @@ const handlers = {
       accounts: s.accounts.map((a) => ({ ...a, imported: imported(a) })), account: s.account && { ...s.account, imported: imported(s.account) },
       imported: imported(s.account), canDerive: !!k?.wallets.some((w) => !isKey(w.secret)),
       lockMinutes: await store.get('lockMinutes', LOCK_MINUTES), lockChoices: LOCK_CHOICES, uiMode: await store.get('uiMode', 'panel'), showPrices: await store.get('showPrices', true),
-      useIndexer: await store.get('useIndexer', true), notify: await store.get('notify', true), indexer: !!BLOCKSCOUT[s.chainId] };
+      useIndexer: await store.get('useIndexer', true), notify: await store.get('notify', true), indexer: !!BLOCKSCOUT[s.chainId],
+      unreadNotifications: (await store.get('notifications', [])).filter((n) => !n.read).length };
   },
   async generate({ entropyHex = '', words = 12 }) {
     await ready;
