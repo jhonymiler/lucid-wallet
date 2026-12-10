@@ -698,5 +698,13 @@
   "chart.buildingText": "Lucid speichert den Wert dieses Kontos einmal pro Stunde, solange der Browser offen ist. Schau später wieder vorbei.",
   "chart.low": "Tief {value}",
   "chart.high": "Hoch {value}",
-  "chart.estimated": "Vor {date} ist die Linie eine Schätzung: dein heutiger Bestand zu früheren Preisen."
+  "chart.estimated": "Vor {date} ist die Linie eine Schätzung: dein heutiger Bestand zu früheren Preisen.",
+  "assets.totalPortfolio": "Portfolio gesamt",
+  "header.network": "Netzwerk wählen: {name}",
+  "chart.value": "Portfoliowert",
+  "chart.dataTitle": "Ungefähre Marktdaten",
+  "chart.dataText": "Die Preise stammen von DefiLlama, einer öffentlichen API. Deine Wallet-Adresse wird nie dorthin gesendet.",
+  "notifications.text": "Letzte Wallet-Aktivität und Sicherheitswarnungen.",
+  "notifications.markRead": "Alle als gelesen markieren",
+  "header.back": "Zurück zu Assets"
 }

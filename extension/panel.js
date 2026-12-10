@@ -31,7 +31,7 @@ api.storage.onChanged.addListener((c, area) => {
 function show(name, arg = null) {
   current = { name, arg };
   const v = VIEWS[name];
-  const body = h('div', { class: 'wallet-body' });
+  const body = h('div', { class: 'wallet-body', 'data-view': name });
   const footer = h('footer', { class: 'wallet-footer', hidden: true });
   const tabs = v.tabs === false ? null : h('nav', { class: 'tabs', 'aria-label': t('tab.label') }, TABS.map(([k, ic, label]) =>
     h('button', { class: `tab${(v.tab ?? name) === k ? ' is-selected' : ''}`, 'aria-current': (v.tab ?? name) === k ? 'page' : null, onclick: () => show(k) }, icon(ic), t(label))));
@@ -45,6 +45,8 @@ function header() {
   const a = st.account;
   return h('header', { class: 'wallet-header' },
     h('div', { class: 'row between top' }, brandMark(),
+      // Secondary screens trade the tools for a way back (design: receive, requests, notifications, settings, chart).
+      VIEWS[current.name]?.back ? h('button', { class: 'btn ghost icon', title: t('header.back'), 'aria-label': t('header.back'), onclick: () => show('assets') }, icon('back')) :
       h('div', { class: 'row tools' },
         h('button', { class: 'btn ghost icon bell-btn', title: t('header.notifications'), 'aria-label': t('header.notifications'), onclick: () => show('notifications') },
           icon('bell'), st.unreadNotifications > 0 ? h('span', { class: 'bell-indicator' }, st.unreadNotifications > 9 ? '9+' : String(st.unreadNotifications)) : null),
@@ -53,7 +55,8 @@ function header() {
         h('button', { class: 'btn ghost icon', title: t('settings.title'), 'aria-label': t('settings.title'), onclick: () => show('settings') }, icon('gear')),
         h('button', { class: 'btn ghost icon', title: t('header.lock'), 'aria-label': t('header.lock'), onclick: async () => { await call('lock'); render(); } }, icon('lock')))),
     h('div', { class: 'account-bar' },
-      h('button', { class: 'selector', onclick: () => show('networks') }, coin(n.symbol, '', netLogo(n)),
+      h('button', { class: 'selector network-selector', title: n.name, 'aria-label': t('header.network', { name: n.name }), onclick: () => show('networks') },
+        netLogo(n) ? h('img', { class: 'network-logo-image', src: `logos/${netLogo(n)}`, alt: '' }) : coin(n.symbol, 'sm'),
         h('span', { class: 'grow' }, h('strong', {}, n.name), h('small', {}, n.local ? t('net.localNode') : n.testnet ? t('net.testnet') : t('net.chain', { id: n.id }))), icon('chevron')),
       h('button', { class: 'selector', onclick: () => show('accounts') }, h('span', { class: 'avatar' }, a.watch ? icon('eye') : a.index + 1),
         h('span', { class: 'grow' }, h('strong', {}, accountLabel(a)), h('small', { title: a.address }, short(a.address))), icon('chevron')),
@@ -292,7 +295,7 @@ const STATUS = {
 };
 const statusBadge = (v, pill) => { const [k, ic, label] = STATUS[v.status]; return badge(k, ic, t(label), pill); };
 
-function balanceCard(v, priceSlot) {
+function balanceCard(v, priceSlot, refresh) {
   const [kind, , label] = STATUS[v.status];
   const agree = v.sources.filter((s) => s.agrees).length;
   const block = Math.max(0, ...v.sources.map((s) => s.block ?? 0));
@@ -303,7 +306,10 @@ function balanceCard(v, priceSlot) {
       sourceDetails(v))
     : h('div', { class: 'stack tight' }, notice(kind, 'alert', t(label), v.diagnosis), sourceDetails(v));
   return h('div', { class: 'balance-card' },
-    h('div', { class: 'row between' }, h('div', { class: 'row' }, coin(v.symbol, 'sm', nativeLogo(v.symbol)), h('div', { class: 'overline' }, t('bal.native'))), v.status === 'consistent' ? badge('good', 'shield', t('status.consistent'), true) : statusBadge(v, true)),
+    h('div', { class: 'row between' }, h('div', { class: 'overline' }, t('bal.native')),
+      h('div', { class: 'row' },
+        refresh ? h('button', { class: 'btn ghost icon balance-refresh', title: t('assets.checkAgain'), 'aria-label': t('assets.checkAgain'), onclick: refresh }, icon('refresh')) : null,
+        v.status === 'consistent' ? badge('good', 'shield', t('status.consistent'), true) : statusBadge(v, true))),
     h('div', { class: 'balance-number' }, v.display == null ? '—' : fmtAmount(v.display), ' ', h('span', {}, v.symbol)),
     priceSlot,
     verdict);
@@ -332,8 +338,9 @@ async function showPrices(b, slots) {
     any = true;
   }
   if (any) {
-    slots.total.textContent = t('price.total', { value: usd(total) });
+    slots.totalValue.textContent = t('price.approx', { value: usd(total) });
     slots.total.title = t('price.source');
+    slots.total.hidden = false;
   }
 }
 
@@ -366,19 +373,19 @@ function renderAssets(body, b, staleAt = null) {
       },
     }, t('assets.add')));
   const flagged = b.tokens.filter((tk) => tk.status !== 'consistent');
-  const slots = { total: h('small', { class: 'price-total' }), native: h('small', { class: 'price' }) };
+  const totalValue = h('strong');
+  const slots = { total: h('div', { class: 'portfolio-total', hidden: true }, h('small', { class: 'overline' }, t('assets.totalPortfolio')), totalValue),
+    totalValue, native: h('small', { class: 'price' }) };
   for (const tk of b.tokens) slots[tk.address] = h('small', { class: 'price' });
   fill(body, 
-    h('div', { class: 'row between' }, intro(t('tab.assets'), t('assets.text')), slots.total),
+    h('div', { class: 'row between assets-overview' }, intro(t('tab.assets'), t('assets.text')), slots.total),
     staleAt ? staleNote(staleAt) : null,
     st.showPrices && !staleAt ? miniChart() : null,
-    balanceCard(b.native, slots.native),
-    h('div', { class: 'row' },
+    balanceCard(b.native, slots.native, () => show('assets')),
+    h('div', { class: 'row quick-actions' },
       st.account.watch ? null : h('button', { class: 'btn primary grow', onclick: () => show('send') }, icon('send'), t('tab.send')),
       h('button', { class: 'btn grow', onclick: () => show('receive') }, icon('receive'), t('receive.title')),
-      h('button', { class: 'btn grow', onclick: () => show('requests') }, icon('qr'), t('request.action')),
-      st.showPrices ? h('button', { class: 'btn icon', title: t('chart.open'), 'aria-label': t('chart.open'), onclick: () => show('chart') }, icon('chart')) : null,
-      h('button', { class: 'btn icon', title: t('assets.checkAgain'), 'aria-label': t('assets.checkAgain'), onclick: () => show('assets') }, icon('refresh'))),
+      h('button', { class: 'btn grow', onclick: () => show('requests') }, icon('request'), t('request.action'))),
     b.tokens.length
       ? h('div', { class: 'stack tight' },
         h('div', { class: 'row between' }, h('h3', {}, t('assets.tokens')), h('small', {}, t('assets.count', { count: b.tokens.length }))),
@@ -387,7 +394,7 @@ function renderAssets(body, b, staleAt = null) {
             ? h('button', { class: 'grow link-row', title: t('chart.price', { symbol: tk.symbol }), onclick: () => show('chart', { token: tk.address, symbol: tk.symbol }) },
               h('strong', {}, tk.name ?? tk.symbol), h('small', {}, tk.symbol))
             : h('div', { class: 'grow' }, h('strong', {}, tk.name ?? tk.symbol), h('small', {}, tk.symbol)),
-          h('div', { class: 'balance' }, tk.display == null ? '—' : fmtAmount(tk.display), h('br'), slots[tk.address], statusBadge(tk)),
+          h('div', { class: 'balance' }, tk.display == null ? '—' : fmtAmount(tk.display), h('br'), slots[tk.address], h('br'), statusBadge(tk)),
           h('button', {
             class: 'btn ghost icon', title: t('assets.hide'), 'aria-label': t('assets.hideNamed', { symbol: tk.symbol }),
             onclick: async () => { await call('removeToken', { address: tk.address }); toast(t('assets.hidden')); show('assets'); },
@@ -1253,7 +1260,7 @@ function miniChart() {
     if (!card.isConnected || !(r?.points?.length >= 2)) return;
     const [kind, change] = valueChange(r.points);
     fill(card, h('div', { class: 'row between' }, h('small', {}, t('chart.title')), h('small', { class: `badge ${kind}` }, `${change} · ${t('chart.range.1w')}`)),
-      lineChart(r.points, kind));
+      lineChart(r.points, kind, 56));
     card.hidden = false;
   }).catch(() => {});
   return card;
@@ -1264,14 +1271,15 @@ async function chartView(body, setFooter, arg) {
   const { token = null, symbol = '', range = '1w' } = arg ?? {};
   const open = (a) => show('chart', { token, symbol, range, ...a });
   const chip = (on, label, onclick) => h('button', { class: `chip${on ? ' is-selected' : ''}`, role: 'tab', 'aria-selected': String(on), onclick }, label);
-  const ranges = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('chart.range') },
-    RANGES.map((r) => chip(r === range, t(`chart.range.${r}`), () => open({ range: r }))));
+  const ranges = h('div', { class: 'row wrap', role: 'group', 'aria-label': t('chart.range') },
+    RANGES.map((r) => h('button', { class: `btn small${r === range ? ' primary' : ''}`, 'aria-pressed': String(r === range), onclick: () => open({ range: r }) }, t(`chart.range.${r}`))));
   const assets = [{ address: 'native', symbol: st.network.symbol }, ...(lastBalances?.tokens ?? [])];
   const pick = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('chart.subject') },
     chip(!token, t('chart.title'), () => open({ token: null, symbol: '' })),
     assets.map((tk) => chip(token === tk.address, tk.symbol, () => open({ token: tk.address, symbol: tk.symbol }))));
   const out = h('div', { class: 'chart-card' }, skeleton(t('assets.loading')));
-  fill(body, intro(token ? t('chart.price', { symbol }) : t('chart.title'), token ? t('chart.priceText') : t('chart.text')), pick, out, ranges);
+  fill(body, intro(token ? t('chart.price', { symbol }) : t('chart.title'), token ? t('chart.priceText') : t('chart.text')), pick, out, ranges,
+    notice('', 'info', t('chart.dataTitle'), t('chart.dataText')));
   const r = await call(token ? 'priceChart' : 'valueHistory', { token, range }).catch(() => null);
   const points = r?.points;
   if (!body.isConnected) return;
@@ -1280,16 +1288,18 @@ async function chartView(body, setFooter, arg) {
   const [kind, change] = valueChange(points);
   const values = points.map((p) => p[1]);
   fill(out,
+    h('small', { class: 'overline' }, token ? t('chart.price', { symbol }) : t('chart.value')),
     h('strong', { class: 'chart-value' }, usd(points.at(-1)[1])),
-    h('small', { class: `badge ${kind}` }, change),
+    h('span', { class: `badge ${kind}` }, `${change} · ${t(`chart.range.${range}`)}`),
     lineChart(points, kind),
     h('div', { class: 'row between' }, h('small', {}, t('chart.low', { value: usd(Math.min(...values)) })), h('small', {}, t('chart.high', { value: usd(Math.max(...values)) }))),
     r.estimatedUntil ? h('small', { class: 'chart-note' }, icon('info'), t('chart.estimated', { date: new Date(r.estimatedUntil).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) })) : null);
 }
 
-function notificationIcon(id) {
-  const p = id.split(':')[0];
-  return { received: 'receive', unexpected: 'alert', tx: 'send', token: 'wallet', paid: 'check' }[p] ?? 'bell';
+// Tone and icon of a stored notification, from the prefix of its id (see notifyUser in background.js).
+function notificationBadge(id) {
+  const [kind, ic] = { received: ['good', 'receive'], token: ['good', 'receive'], paid: ['good', 'check'], unexpected: ['danger', 'alert'], tx: ['', 'send'] }[id.split(':')[0]] ?? ['', 'bell'];
+  return h('span', { class: `badge ${kind}` }, icon(ic));
 }
 
 function timeAgo(ms) {
@@ -1303,17 +1313,18 @@ function timeAgo(ms) {
 }
 
 async function notificationsView(body) {
-  const items = await call('markNotificationsRead');
-  st.unreadNotifications = 0;
-  if (!items.length) { fill(body, intro(t('notifications.title')), notice('', 'bell', t('notifications.empty'))); return; }
-  fill(body, intro(t('notifications.title')),
-    ...items.slice().reverse().map((n) =>
-      h('div', { class: 'notification-row' },
-        icon(notificationIcon(n.id)),
-        h('div', { class: 'grow' },
-          h('strong', {}, n.title),
-          h('small', {}, n.message)),
-        h('small', { class: 'muted' }, timeAgo(n.time)))));
+  const items = await call('getNotifications');
+  const head = intro(t('notifications.title'), t('notifications.text'));
+  if (!items.length) return fill(body, head, notice('', 'bell', t('notifications.empty')));
+  const unread = items.some((n) => !n.read);
+  fill(body, head,
+    h('div', { class: 'list-card' }, items.slice().reverse().map((n) => h('div', { class: 'notification-row' }, notificationBadge(n.id),
+      h('div', { class: 'grow' }, h('strong', {}, n.title), h('small', {}, `${n.message} · ${timeAgo(n.time)}`))))),
+    unread ? h('button', { class: 'btn full', onclick: async () => {
+      await call('markNotificationsRead');
+      st.unreadNotifications = 0;
+      show('notifications');
+    } }, t('notifications.markRead')) : null);
 }
 
 function paletteView(body) {
@@ -1366,15 +1377,15 @@ const VIEWS = {
   accounts: { run: accountsView, tab: null },
   watch: { run: watchView, tab: null },
   ledger: { run: ledgerView, tab: null },
-  receive: { run: receiveView, tab: null },
-  requests: { run: requestsView, tab: null },
+  receive: { run: receiveView, tab: null, back: true },
+  requests: { run: requestsView, tab: null, back: true },
   requestNew: { run: requestNewView, tab: null },
   request: { run: requestView, tab: null },
-  settings: { run: settingsView, tab: null },
+  settings: { run: settingsView, tab: null, back: true },
   contacts: { run: contactsView, tab: null },
   tx: { run: txView, tab: 'activity' },
-  notifications: { run: notificationsView, tab: null },
-  chart: { run: chartView, tab: 'assets' },
+  notifications: { run: notificationsView, tab: null, back: true },
+  chart: { run: chartView, tab: 'assets', back: true },
   palette: { run: paletteView, tab: null },
 };
 const OVERLAYS = Object.keys(VIEWS).filter((k) => VIEWS[k].tab === null);
