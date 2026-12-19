@@ -158,6 +158,11 @@ pub fn signer(mnemonic: &str, index: u32) -> Result<PrivateKeySigner, String> {
         .map_err(|e| format!("account derivation failed: {e}"))
 }
 
+/// The private key behind account `index`, as `0x` + hex, for the user to export.
+pub fn private_key(secret: &str, index: u32) -> Result<String, String> {
+    Ok(format!("0x{}", hex::encode(signer(secret, index)?.to_bytes())))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,6 +182,15 @@ mod tests {
         let v = encrypt(PHRASE, "strong-pass-1", TEST_KDF).unwrap();
         assert_eq!(decrypt(&v, "strong-pass-1").unwrap().as_str(), PHRASE);
         assert_eq!(decrypt(&v, "wrong-pass").unwrap_err(), "Wrong password.");
+    }
+
+    #[test]
+    fn exports_the_key_of_each_account() {
+        // Hardhat/Anvil accounts 0 and 1 of PHRASE.
+        assert_eq!(private_key(PHRASE, 0).unwrap(), "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80");
+        let second = private_key(PHRASE, 1).unwrap();
+        assert_eq!(second, "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
+        assert_eq!(private_key(&second, 0).unwrap(), second);
     }
 
     #[test]

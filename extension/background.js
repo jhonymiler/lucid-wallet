@@ -208,17 +208,22 @@ async function unlock(password) {
 
 async function switchChain(id) {
   await store.set('chainId', Number(id));
+  const used = await store.get('usedChains', []);
+  if (!used.includes(Number(id))) await store.set('usedChains', [...used, Number(id)]);
   broadcast('chainChanged', hex(id));
 }
 
 // ---------- token helpers ----------
 const SEL = { symbol: '0x95d89b41', decimals: '0x313ce567', balanceOf: '0x70a08231', allowance: '0xdd62ed3e', isApprovedForAll: '0xe985e9c5' };
 const tokenCache = new Map();
+/** `{ symbol, decimals }`, null when the address is no token, undefined when no node could be asked. */
 async function tokenInfo(chainId, address) {
   const key = `${chainId}:${address.toLowerCase()}`;
   if (!tokenCache.has(key)) {
-    const call = (data) => rpc(chainId, 'eth_call', [{ to: address, data }, 'latest']).catch(() => '0x');
+    let down = false;
+    const call = (data) => rpc(chainId, 'eth_call', [{ to: address, data }, 'latest']).catch((e) => { down ||= !e.fromNode; return '0x'; });
     const [s, d] = await Promise.all([call(SEL.symbol), call(SEL.decimals)]);
+    if (down) return undefined;
     const symbol = core.decode_string(s);
     tokenCache.set(key, symbol && d.length > 2 ? { symbol, decimals: Number(BigInt(d)) } : null);
   }
@@ -226,7 +231,7 @@ async function tokenInfo(chainId, address) {
 }
 
 // ---------- token discovery: known tokens with a balance, found over RPC (no API) ----------
-// Only tokens of the curated list (tokenlist.json): anything else sent to an address is mostly spam.
+// The curated list (tokenlist.json) is asked for balances; tokens outside it are found by their transfers (discoverTokens).
 let tokenList;
 const knownTokens = async (chainId) => {
   tokenList ??= await fetch(api.runtime.getURL('tokenlist.json')).then((r) => r.json(), () => ({}));
@@ -252,6 +257,65 @@ async function detectTokens(s) {
   await store.set('tokens', tokens);
   seen[key] = Date.now();
   await store.set('detected', seen);
+}
+
+// ---------- token discovery: any token that moved to or from this wallet's accounts ----------
+// Low system addresses (Polygon's 0x…1010 MATIC) mirror the native coin: listing them counts it twice.
+const SYSTEM_TOKEN = /^0x0{30}/;
+
+/** Lists `[{ address, symbol?, decimals? }]`. Anyone can send a token with any name: outside the curated list it is `unverified`. */
+async function addFoundTokens(chainId, candidates) {
+  const known = new Map((await knownTokens(chainId)).map(([a, symbol, decimals]) => [a.toLowerCase(), { symbol, decimals }]));
+  const skip = new Set([...((await store.get('hiddenTokens', {}))[chainId] ?? []),
+    ...((await store.get('tokens', {}))[chainId] ?? []).map((tk) => tk.address.toLowerCase())]);
+  const found = [];
+  let unread = false;
+  for (const c of candidates) {
+    const a = String(c.address).toLowerCase();
+    if (!isAddress(a) || SYSTEM_TOKEN.test(a) || skip.has(a)) continue;
+    skip.add(a);
+    const info = known.get(a) ?? (c.symbol && c.decimals != null ? { symbol: c.symbol, decimals: Number(c.decimals) } : await tokenInfo(chainId, a));
+    if (info === undefined) unread = true;
+    // The name is the sender's text: no control or direction characters, and short.
+    const symbol = info?.symbol.replace(/\p{C}/gu, '').trim().slice(0, 24);
+    if (!symbol || !(info.decimals >= 0 && info.decimals <= 36)) continue;
+    found.push({ address: core.checksum_address(a), symbol, decimals: info.decimals, auto: true, ...(known.has(a) ? {} : { unverified: true }) });
+  }
+  if (found.length) {
+    const tokens = await store.get('tokens', {});
+    const list = (tokens[chainId] ??= []);
+    for (const tk of found) if (!list.some((x) => x.address.toLowerCase() === tk.address.toLowerCase())) list.push(tk);
+    await store.set('tokens', tokens);
+  }
+  if (unread) throw new Error('a token could not be read'); // the caller scans the same blocks again
+}
+
+const discovering = new Map(); // chain id -> the scan under way: the open panel and the alarm ask for the same one
+function discoverTokens(s) {
+  if (!discovering.has(s.chainId)) discovering.set(s.chainId, scanForTokens(s).finally(() => discovering.delete(s.chainId)));
+  return discovering.get(s.chainId);
+}
+
+// Transfer logs to any account of the wallet, from any contract, since the last scan (RPC only).
+async function scanForTokens({ chainId, net, accounts }) {
+  if (!accounts.length) return;
+  await ready;
+  const who = accounts.map((a) => a.address.toLowerCase()).sort();
+  const last = (await store.get('discovered', {}))[chainId];
+  const head = Number(await rpc(chainId, 'eth_blockNumber'));
+  // New accounts, or a local chain that started over: from the beginning. Else overlap a little, nodes lag each other.
+  const first = last?.accounts !== who.join(',') || (net.local && last.block > head);
+  const from = first ? 0 : Math.max(0, Math.min(last.block, head) - 10);
+  // shortcut: where public nodes refuse the first long scan, RPC discovery starts now; older tokens come from Blockscout or by hand
+  const { logs } = await getLogs(chainId, { topics: [TOPIC_TRANSFER, null, who.map((a) => '0x' + pad(a))] }, head, from)
+    .catch((e) => { if (first) return { logs: [] }; throw e; });
+  const sent = (await store.get('activity', [])).filter((a) => a.chainId === chainId && a.status === 'success' && /^0xa9059cbb/i.test(a.tx?.data ?? ''));
+  await addFoundTokens(chainId, [
+    ...logs.filter((l) => l.topics.length === 3 && !/^0x0*$/.test(l.data)).map((l) => ({ address: l.address })), // 4 topics = NFT
+    ...sent.map((a) => ({ address: a.tx.to }))]);
+  const all = await store.get('discovered', {});
+  all[chainId] = { block: head, accounts: who.join(',') };
+  await store.set('discovered', all);
 }
 
 // ---------- simulation: what a transaction does to balances, before signing ----------
@@ -413,8 +477,7 @@ async function balances() {
   const s = await current();
   await detectTokens(s).catch(() => {}); // a failed discovery is retried on the next view
   const tokens = (await store.get('tokens', {}))[s.chainId] ?? [];
-  const verdict = async (read, symbol, decimals) => {
-    const rs = await readings(s.net, read);
+  const verdict = (rs, symbol, decimals) => {
     const v = JSON.parse(core.verify_balance(JSON.stringify(rs), symbol, decimals));
     const big = (x) => (x == null || x === '0x' ? null : BigInt(x));
     const fmt = (x) => (big(x) == null ? null : core.format_units(big(x).toString(), decimals));
@@ -422,12 +485,53 @@ async function balances() {
     const sources = rs.map((r) => ({ source: r.source, block: r.block ?? null, display: fmt(r.value), agrees: big(r.value) != null && v.value != null && big(r.value) === BigInt(v.value) }));
     return { ...v, display: fmt(v.value), sources };
   };
-  const native = verdict((url) => rpcAt(url, 'eth_getBalance', [s.address, 'latest'], 6000), s.net.symbol, s.net.decimals);
-  const toks = tokens.map(async (t) => ({
-    ...t,
-    ...(await verdict((url) => rpcAt(url, 'eth_call', [{ to: t.address, data: SEL.balanceOf + pad(s.address) }, 'latest'], 6000), t.symbol, t.decimals)),
+  const native = readings(s.net, (url) => rpcAt(url, 'eth_getBalance', [s.address, 'latest'], 6000));
+  // Unverified tokens can be many (airdrops): one batched reading for all, so they do not use up the nodes' rate limits.
+  const balanceCall = (t) => ['eth_call', [{ to: t.address, data: SEL.balanceOf + pad(s.address) }, 'latest']];
+  const loose = tokens.filter((t) => t.unverified);
+  const batch = rpcBatch(s.chainId, loose.map(balanceCall)).catch(() => []);
+  const toks = tokens.map(async (t) => {
+    const raw = t.unverified ? (await batch)[loose.indexOf(t)] : null;
+    const rs = !t.unverified ? await readings(s.net, (url) => rpcAt(url, ...balanceCall(t), 6000))
+      : [/^0x[0-9a-f]{1,64}$/i.test(raw ?? '') ? { source: 'RPC', value: raw } : { source: 'RPC', error: 'no answer' }];
+    return { ...t, ...verdict(rs, t.symbol, t.decimals) };
+  });
+  return remember('balances', s, { native: { symbol: s.net.symbol, ...verdict(await native, s.net.symbol, s.net.decimals) }, tokens: await Promise.all(toks) });
+}
+
+/** A light reading the open assets screen compares with what it shows, so a deposit appears without a reload. */
+async function pulse() {
+  const s = await current();
+  discoverTokens(s).catch(() => {}); // a token found now shows on the next pulse
+  const tokens = (await store.get('tokens', {}))[s.chainId] ?? [];
+  const native = ['eth_getBalance', [s.address, 'latest']];
+  const raw = await rpcBatch(s.chainId, [native, ...tokens.map((t) => ['eth_call', [{ to: t.address, data: SEL.balanceOf + pad(s.address) }, 'latest']])])
+    .catch(async () => [await rpc(s.chainId, ...native)]); // no node takes batches: the native coin alone
+  return { chainId: s.chainId, address: s.address, native: raw[0], tokens: tokens.map((t, i) => ({ address: t.address, raw: raw[i + 1] ?? null })) };
+}
+
+// The native coin on every featured network (testnets and local nodes included), the user's own networks and any they used.
+// shortcut: not all 2,590 registry networks: that would hand the address to thousands of servers. Selecting one adds it here.
+async function nativeCoins() {
+  await ready;
+  const { address, chainId } = await current();
+  const all = { chainId: 'all', address };
+  const old = await store.get(cacheKey('natives', all));
+  if (old && Date.now() - old.at < 60_000) return old.value;
+  const used = new Set([chainId, ...(await store.get('usedChains', [])), ...(await store.get('activity', [])).map((a) => a.chainId),
+    ...Object.keys(await store.get('tokens', {})).map(Number)]);
+  const nets = (await networks()).filter((n) => n.featured || n.custom || n.local || used.has(n.id));
+  const list = await Promise.all(nets.map(async (n) => {
+    // First of 3 nodes to answer: a quick total, not the verification of the selected network.
+    const raw = await Promise.any(n.rpcs.slice(0, 3).map(async (url) => {
+      // Ganache and Anvil share one port: only the chain that is really running has a balance.
+      if (n.local && Number(await rpcAt(url, 'eth_chainId', [], 2000)) !== n.id) throw new Error('another chain');
+      return BigInt(await rpcAt(url, 'eth_getBalance', [address, 'latest'], 5000));
+    })).catch(() => null);
+    return { id: n.id, name: n.name, symbol: n.symbol, testnet: !!n.testnet, local: !!n.local, display: raw == null ? null : core.format_units(raw.toString(), n.decimals) };
   }));
-  return remember('balances', s, { native: { symbol: s.net.symbol, ...(await native) }, tokens: await Promise.all(toks) });
+  const rank = (n) => (n.display == null ? 2 : n.display === '0' ? 1 : 0);
+  return remember('natives', all, list.sort((a, b) => rank(a) - rank(b)));
 }
 
 // ---------- permissions center ----------
@@ -505,8 +609,7 @@ const recipientOf = (tx) => (/^0xa9059cbb/i.test(tx?.data ?? '') && tx.data.leng
 
 const TOPIC_TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
-// Incoming transfers of the tokens in the user's list, found in Transfer logs over RPC (no API).
-// Only listed tokens: unknown tokens sent to an address are mostly spam with lure names.
+// Incoming transfers of the tokens in the user's list (discoverTokens adds to it), found in Transfer logs over RPC (no API).
 // shortcut: native coin received from outside leaves no log; finding it needs an indexer.
 async function scanIncoming(s) {
   const tokens = (await store.get('tokens', {}))[s.chainId] ?? [];
@@ -548,14 +651,13 @@ const historyKey = (s) => `history:${s.chainId}:${s.address?.toLowerCase()}`;
 async function historySource(s) {
   const base = BLOCKSCOUT[s.chainId];
   if (!base || !s.address || !(await store.get('useIndexer', true))) return null;
-  return [`${base}/api/v2/addresses/${s.address}/transactions`, `${base}/api/v2/addresses/${s.address}/token-transfers?type=ERC-20`];
+  return [`${base}/api/v2/addresses/${s.address}/transactions`, `${base}/api/v2/addresses/${s.address}/token-transfers?type=ERC-20`,
+    `${base}/api/v2/addresses/${s.address}/token-balances`];
 }
 
 // shortcut: first page only (the latest 50 transactions and 50 token transfers); older ones need paging
-async function indexed(s, [txs, transfers]) {
+async function indexed(s, [txs, transfers, held]) {
   const me = s.address.toLowerCase();
-  const listed = new Set([...((await store.get('tokens', {}))[s.chainId] ?? []).map((t) => t.address),
-    ...(await knownTokens(s.chainId)).map(([a]) => a)].map((a) => a.toLowerCase()));
   const explorer = s.net.explorer ?? null;
   const items = new Map();
   for (const x of txs.items ?? []) {
@@ -570,9 +672,20 @@ async function indexed(s, [txs, transfers]) {
       summary: !amount && to && x.method ? tr('activity.calledFunction', { method: x.method, contract: to }) : null,
       time: Date.parse(x.timestamp), status: x.status === 'ok' ? 'success' : x.status === 'error' ? 'failed' : 'pending', explorer, indexed: true });
   }
+  const addressOf = (tk) => (tk?.address_hash ?? tk?.address ?? '').toLowerCase();
+  // A contract can log a transfer "from" anyone (address poisoning): an outgoing one counts if this account sent the transaction.
+  const real = (x) => x.to?.hash?.toLowerCase() === me || items.get(x.transaction_hash)?.incoming === false;
+  const moved = (transfers.items ?? []).filter((x) => BigInt(x.total?.value ?? 0) > 0n && real(x)).map((x) => x.token);
+  const owned = (Array.isArray(held) ? held : []).filter((x) => x.token?.type === 'ERC-20' && BigInt(x.value ?? 0) > 0n).map((x) => x.token);
+  await addFoundTokens(s.chainId, [...moved, ...owned].filter((tk) => tk && tk.reputation !== 'scam')
+    .slice(0, 100).map((tk) => ({ address: addressOf(tk), symbol: tk.symbol, decimals: tk.decimals }))).catch(() => {});
+  const mine = (await store.get('tokens', {}))[s.chainId] ?? [];
+  const loose = new Set(mine.filter((t) => t.unverified).map((t) => t.address.toLowerCase()));
+  const listed = new Set([...mine.map((t) => t.address), ...(await knownTokens(s.chainId)).map(([a]) => a)].map((a) => a.toLowerCase()));
   for (const x of transfers.items ?? []) {
     const tk = x.token ?? {};
-    if (tk.reputation === 'scam' || !listed.has((tk.address_hash ?? tk.address ?? '').toLowerCase())) continue; // unknown tokens are mostly spam
+    const unverified = loose.has(addressOf(tk));
+    if (tk.reputation === 'scam' || !listed.has(addressOf(tk)) || (unverified && !real(x))) continue;
     const raw = BigInt(x.total?.value ?? 0);
     if (raw === 0n) continue; // zero-value transfers are address-poisoning bait
     const prev = items.get(x.transaction_hash);
@@ -583,7 +696,7 @@ async function indexed(s, [txs, transfers]) {
     // The token transfer says more than the call that carried it.
     items.set(x.transaction_hash, { status: 'success', ...prev, hash: x.transaction_hash, chainId: s.chainId, from: prev?.from ?? from, to,
       incoming, amount, kind: incoming ? 'receive' : 'send', title: tr('intent.send.title', { amount }), summary: null,
-      time: Date.parse(x.timestamp), explorer, indexed: true, token: true });
+      time: Date.parse(x.timestamp), explorer, indexed: true, token: true, unverified });
   }
   const list = [...items.values()];
   await sess.set(historyKey(s), list);
@@ -601,10 +714,11 @@ async function activity(history) {
     .filter((a) => !a.incoming || (a.kind !== 'sign' && recipientOf(a.tx) === me && a.mode !== 'cancel' && ['pending', 'success'].includes(a.status)));
   // Where the indexer answers, it covers incoming transfers too: the slow RPC log scan is skipped.
   const source = await historySource(s);
-  const fromIndexer = !source ? null : history ? indexed(s, history.map((x) => x ?? {})) : sess.get(historyKey(s));
+  const fromIndexer = !source ? null : history?.some(Boolean) ? indexed(s, history.map((x) => x ?? {})) : sess.get(historyKey(s));
   const [found, idx] = await Promise.all([source ? [] : scanIncoming(s).catch(() => []), Promise.resolve(fromIndexer).then((x) => x ?? [], () => [])]);
   const explorer = s.net.explorer ?? null;
-  const merged = [...own, ...found.map((f) => ({ ...f, incoming: true, explorer })), ...idx];
+  const loose = new Set(((await store.get('tokens', {}))[s.chainId] ?? []).filter((t) => t.unverified).map((t) => t.address));
+  const merged = [...own, ...found.map((f) => ({ ...f, incoming: true, explorer, unverified: loose.has(f.token) })), ...idx];
   const seen = new Set();
   // The first entry per hash wins: what this wallet logged, then the RPC scan, then the indexer.
   return remember('activity', s, merged.filter((a) => !a.hash || (!seen.has(a.hash) && seen.add(a.hash))).sort((a, b) => b.time - a.time));
@@ -669,13 +783,16 @@ async function watch() {
   const before = (a) => new Set((inbox[`${s.chainId}:${a.address.toLowerCase()}`]?.items ?? []).map((x) => x.hash));
   const seen = new Map(accounts.map((a) => [a.address, before(a)]));
   if (notify) await watchBalances(s, accounts, log);
+  await discoverTokens(s).catch(() => {}); // tried again on the next check
   // Requests are reconciled even with notifications off. A payment that settles one says so once, as "request paid".
   const settled = await watchRequests();
   if (!notify || !((await store.get('tokens', {}))[s.chainId] ?? []).length) return;
+  // An unverified token shows in the list but raises no alert: its name is the sender's text, often a lure.
+  const loose = new Set(((await store.get('tokens', {}))[s.chainId] ?? []).filter((t) => t.unverified).map((t) => t.address));
   // Tokens of the user's list, from Transfer logs. Only recent ones: a token added to the list is scanned from the start.
   for (const a of accounts) {
     const items = await scanIncoming({ chainId: s.chainId, address: a.address }).catch(() => []);
-    for (const x of items.filter((y) => !seen.get(a.address).has(y.hash) && !settled.has(y.hash) && y.time > Date.now() - 10 * 60000)) {
+    for (const x of items.filter((y) => !seen.get(a.address).has(y.hash) && !settled.has(y.hash) && !loose.has(y.token) && y.time > Date.now() - 10 * 60000)) {
       notifyUser(`token:${x.hash}`, tr('notify.received', { amount: x.amount, account: accountName(a) }), tr('notify.receivedText', { network: s.net.name }));
     }
   }
@@ -777,7 +894,7 @@ async function requestAssets(s) {
   const known = (await knownTokens(s.chainId)).filter(([, symbol]) => STABLE.test(symbol))
     .map(([address, symbol, decimals]) => ({ address, symbol, decimals }));
   const out = [];
-  for (const t of [...listed.filter((x) => STABLE.test(x.symbol)), ...known]) {
+  for (const t of [...listed.filter((x) => !x.unverified && STABLE.test(x.symbol)), ...known]) {
     if (!out.some((o) => o.address.toLowerCase() === t.address.toLowerCase())) out.push({ address: t.address, symbol: t.symbol, decimals: t.decimals });
   }
   return out;
@@ -798,7 +915,7 @@ async function prices() {
   const s = await current();
   const slug = LLAMA_CHAIN[s.chainId];
   if (!slug || s.net.testnet || s.net.local) return null;
-  const tokens = (await store.get('tokens', {}))[s.chainId] ?? [];
+  const tokens = ((await store.get('tokens', {}))[s.chainId] ?? []).filter((tk) => !tk.unverified); // a spam token's price is easily faked
   const nativeId = NATIVE_PRICE_ID[s.net.symbol.toUpperCase()];
   const nativeKey = nativeId && `coingecko:${nativeId}`;
   const keys = [nativeKey, ...tokens.map((tk) => `${slug}:${tk.address.toLowerCase()}`)].filter(Boolean);
@@ -916,14 +1033,12 @@ async function installPhishingRules() {
 }
 api.runtime.onInstalled.addListener(() => installPhishingRules().catch((e) => console.error('phishing rules', e)));
 ready.then(() => updateBadge()).catch(() => {});
-// Low system addresses (Polygon's 0x…1010 MATIC) mirror the native coin; older versions added them on their own, which
-// counted the native balance twice. Drop them, and the value history recorded with the double count.
+// Older versions added the system tokens that mirror the native coin, which counted it twice. Drop them, and the value history recorded with the double count.
 ready.then(async () => {
-  const SYSTEM = /^0x0{30}/;
   const tokens = await store.get('tokens', {});
-  const hit = Object.keys(tokens).filter((c) => tokens[c].some((tk) => SYSTEM.test(tk.address)));
+  const hit = Object.keys(tokens).filter((c) => tokens[c].some((tk) => SYSTEM_TOKEN.test(tk.address)));
   if (!hit.length) return;
-  for (const c of hit) tokens[c] = tokens[c].filter((tk) => !SYSTEM.test(tk.address));
+  for (const c of hit) tokens[c] = tokens[c].filter((tk) => !SYSTEM_TOKEN.test(tk.address));
   const history = await store.get('portfolio', {});
   for (const k of Object.keys(history)) if (hit.includes(k.split(':')[0])) delete history[k];
   await Promise.all([store.set('tokens', tokens), store.set('portfolio', history)]);
@@ -1201,7 +1316,7 @@ const handlers = {
   async portfolio() {
     await ready;
     const s = await current();
-    const tokens = (await store.get('tokens', {}))[s.chainId] ?? [];
+    const tokens = ((await store.get('tokens', {}))[s.chainId] ?? []).filter((tk) => !tk.unverified);
     const px = await prices().catch(() => null);
     const read = (to, who) => rpc(s.chainId, 'eth_call', [{ to, data: SEL.balanceOf + pad(who) }, 'latest']).then((v) => BigInt(v === '0x' ? 0 : v), () => null);
     const accounts = await Promise.all(s.accounts.map(async (a) => {
@@ -1404,14 +1519,16 @@ const handlers = {
   addWallet: ({ mnemonic, password }) => addWallet(mnemonic, password),
   unlock: ({ password }) => unlock(password),
   lock: () => lock(),
-  async reveal({ password }) { // the secret behind the current account only
+  async reveal({ password, key }) { // the secret behind the current account only; `key`: its private key, not the phrase
     await ready;
-    const w = walletOf(parseKeyring(core.vault_decrypt(await store.get('vault'), password)), (await current()).account);
+    const { account } = await current();
+    const w = walletOf(parseKeyring(core.vault_decrypt(await store.get('vault'), password)), account);
     if (!w) throw new Error(tr('bg.watchOnly'));
-    return w.secret;
+    return key ? core.private_key(w.secret, account.path ?? account.index) : w.secret;
   },
-  async networks({ q = '' }) {
-    const all = await networks();
+  async networks({ q = '', kind = 'all' }) {
+    const of = { all: () => true, main: (n) => !n.testnet && !n.local, testnet: (n) => n.testnet && !n.local, local: (n) => n.local, mine: (n) => n.custom };
+    const all = (await networks()).filter(of[kind]);
     const term = q.trim().toLowerCase();
     const list = term
       ? all.filter((n) => `${n.name} ${n.id} ${n.symbol}`.toLowerCase().includes(term))
@@ -1443,6 +1560,8 @@ const handlers = {
     broadcast('accountsChanged', [(await current()).address]);
   },
   balances: () => balances(),
+  pulse: () => pulse(),
+  nativeCoins: () => nativeCoins(),
   async tokens() {
     const s = await current();
     return (await store.get('tokens', {}))[s.chainId] ?? [];
@@ -1454,7 +1573,9 @@ const handlers = {
     if (!info) throw new Error(tr('bg.noToken', { address, network: s.net.name }));
     const tokens = await store.get('tokens', {});
     const list = (tokens[s.chainId] ??= []);
-    if (!list.some((t) => t.address.toLowerCase() === address.toLowerCase())) list.push({ address: core.checksum_address(address), ...info });
+    const own = list.find((t) => t.address.toLowerCase() === address.toLowerCase());
+    if (own) delete own.unverified; // added by hand: the user vouches for this contract
+    else list.push({ address: core.checksum_address(address), ...info });
     await store.set('tokens', tokens);
     const hidden = await store.get('hiddenTokens', {});
     hidden[s.chainId] = (hidden[s.chainId] ?? []).filter((a) => a !== address.toLowerCase());
@@ -1482,8 +1603,9 @@ const handlers = {
       const net = await network(link.chainId);
       throw new Error(tr('send.linkNetwork', { network: net?.name ?? `#${link.chainId}` }));
     }
-    await handlers.addToken({ address: link.token });
-    const t = ((await store.get('tokens', {}))[s.chainId] ?? []).find((x) => x.address.toLowerCase() === link.token.toLowerCase());
+    const find = async () => ((await store.get('tokens', {}))[s.chainId] ?? []).find((x) => x.address.toLowerCase() === link.token.toLowerCase());
+    if (!(await find())) await handlers.addToken({ address: link.token }); // a link does not vouch for a token already marked unverified
+    const t = await find();
     if (!t) throw new Error(tr('bg.unknownToken'));
     return { asset: t.address, to: core.checksum_address(link.to), amount: core.format_units(BigInt(link.amount).toString(), t.decimals), reference: link.reference };
   },
@@ -1541,7 +1663,8 @@ const handlers = {
   },
   activity: ({ history } = {}) => activity(history),
   historySource: async () => historySource(await current()),
-  cached: async ({ view }) => (['balances', 'activity', 'permissions'].includes(view) ? store.get(cacheKey(view, await current())) : null),
+  cached: async ({ view }) => (['balances', 'activity', 'permissions'].includes(view) ? store.get(cacheKey(view, await current()))
+    : view === 'natives' ? store.get(cacheKey(view, { chainId: 'all', address: (await current()).address })) : null),
   permissions: ({ sent } = {}) => scanPermissions(sent),
   approvalSource: async () => approvalSource(await current()),
   // Address poisoning check for a typed recipient: does it imitate an address this account dealt with?
