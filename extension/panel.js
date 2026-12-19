@@ -1,6 +1,6 @@
 import {
   api, call, h, fill, short, icon, badge, notice, lineChart, intro, kv, mono, coin, brandMark, intentCard, simulationCard, checks, blockedNotice, accountLabel,
-  errorBox, skeleton, toast, copy, keepAlive, t, lang, loadLang, loadLogos, netLogo, nativeLogo, tokenLogo,
+  errorBox, skeleton, toast, copy, copySecret, keepAlive, t, lang, loadLang, loadLogos, netLogo, nativeLogo, tokenLogo,
 } from './ui.js';
 
 const POPUP = new URLSearchParams(location.search).has('popup');
@@ -24,7 +24,7 @@ async function render() {
   show(current.name, current.arg);
 }
 api.storage.onChanged.addListener((c, area) => {
-  if (area === 'session' && 'keyring' in c) render(); // locked/unlocked elsewhere
+  if (area === 'session' && c.keyring && !c.keyring.oldValue !== !c.keyring.newValue) render(); // locked/unlocked elsewhere
 });
 
 /** Opens a view inside the wallet shell: header + scrolling body + optional footer + tabs. */
@@ -154,7 +154,9 @@ function createEntropy(body, setFooter, more = false) {
     add(e.clientX, e.clientY, performance.now() * 1000, e.timeStamp * 1000);
     if (count % 4 === 0 && count < TARGET) {
       const r = pad.getBoundingClientRect();
-      pad.append(h('i', { style: `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px` }));
+      const dot = h('i');
+      Object.assign(dot.style, { left: `${e.clientX - r.left}px`, top: `${e.clientY - r.top}px` }); // the CSP refuses style attributes
+      pad.append(dot);
       if (pad.children.length > 60) pad.children[1].remove();
     }
   });
@@ -786,7 +788,7 @@ const settingRow = (label, note, control) => h('label', { class: 'list-row setti
 const secretBox = (secret, out) => h('div', { class: 'secret' },
   secret.startsWith('0x') ? h('code', {}, secret) : phraseGrid(secret),
   h('div', { class: 'row' },
-    h('button', { class: 'btn grow', onclick: () => copy(secret) }, icon('copy'), t('common.copy')),
+    h('button', { class: 'btn grow', onclick: () => copySecret(secret) }, icon('copy'), t('common.copy')),
     h('button', { class: 'btn grow', onclick: () => fill(out) }, icon('eye'), t('common.hide'))));
 
 /** The current account's private key, or the recovery phrase behind it, shown after the password. */

@@ -23,6 +23,7 @@
   "header.copyAddress": "계정 주소 복사",
   "header.popupNext": "이제 툴바 버튼을 누르면 Lucid가 팝업으로 열립니다",
   "toast.copied": "클립보드에 복사했습니다",
+  "toast.copiedSecret": "복사했습니다. 클립보드는 1분 후에 지워집니다",
   "net.localNode": "로컬 노드",
   "net.testnet": "테스트넷",
   "net.chain": "체인 {id}",

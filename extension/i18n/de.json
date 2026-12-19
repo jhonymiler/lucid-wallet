@@ -23,6 +23,7 @@
   "header.copyAddress": "Kontoadresse kopieren",
   "header.popupNext": "Die Schaltfläche in der Leiste öffnet Lucid jetzt als Pop-up",
   "toast.copied": "In die Zwischenablage kopiert",
+  "toast.copiedSecret": "Kopiert. Die Zwischenablage wird in 1 Minute geleert",
   "net.localNode": "Lokaler Knoten",
   "net.testnet": "Testnetz",
   "net.chain": "Chain {id}",

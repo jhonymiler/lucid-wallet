@@ -228,10 +228,13 @@ The smoke test takes a browser binary as its first argument (default `brave-brow
 ## Security model
 
 - **Encrypted keyring.** Recovery phrases and keys are stored only encrypted, with Argon2id (64 MiB, 3 passes)
-  and XChaCha20-Poly1305. While unlocked they live in session memory, and the wallet locks itself after
-  15 minutes by default.
+  and XChaCha20-Poly1305. While unlocked they live in session memory, sealed with a key kept apart. The wallet
+  locks itself after 15 minutes by default, and when the browser reports that the screen was locked. A copied
+  phrase or key is cleared from the clipboard after a minute.
 - **One owner of keys.** Signing happens only in the background service worker. Web pages cannot reach the
   wallet API; dApps go through a provider that asks you in a separate window.
+- **Closed pages.** No site can frame Lucid's pages, and their content security policy limits scripts and
+  connections.
 - **Refused by design.** `eth_sign` is disabled, and typed data for a different chain id is rejected.
 - **Plays well with others.** Lucid announces itself with EIP-6963 and sets `window.ethereum` only if no other
   wallet owns it.

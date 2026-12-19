@@ -239,6 +239,13 @@ export async function copy(text) {
   toast(t('toast.copied'));
 }
 
+/** Copies a phrase or key; the background clears the clipboard a minute later. */
+export async function copySecret(text) {
+  await call('wipeClipboardLater');
+  await navigator.clipboard.writeText(text);
+  toast(t('toast.copiedSecret'));
+}
+
 // MV3 service workers sleep after ~30 s idle; open pages keep them awake while in use.
 export function keepAlive() {
   setInterval(() => api.runtime.sendMessage({ type: 'ping' }).catch(() => {}), 20_000);

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Lucid Wallet",
   "short_name": "Lucid",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "A self-custody EVM wallet that explains, verifies and diagnoses everything that happens to your assets.",
   "icons": {
     "16": "icon-16.png",
@@ -45,7 +45,10 @@
     "alarms",
     "notifications",
     "sidePanel",
-    "declarativeNetRequest"
+    "declarativeNetRequest",
+    "idle",
+    "offscreen",
+    "clipboardWrite"
   ],
   "host_permissions": [
     "http://127.0.0.1/*",
@@ -54,7 +57,7 @@
     "https://*/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+    "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   },
   "content_scripts": [
     {

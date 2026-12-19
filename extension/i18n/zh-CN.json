@@ -23,6 +23,7 @@
   "header.copyAddress": "复制账户地址",
   "header.popupNext": "工具栏按钮现在会以弹出窗口打开 Lucid",
   "toast.copied": "已复制到剪贴板",
+  "toast.copiedSecret": "已复制。剪贴板将在 1 分钟后清空",
   "net.localNode": "本地节点",
   "net.testnet": "测试网",
   "net.chain": "链 {id}",

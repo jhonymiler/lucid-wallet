@@ -23,6 +23,7 @@
   "header.copyAddress": "Copier l’adresse du compte",
   "header.popupNext": "Le bouton de la barre ouvre désormais Lucid en fenêtre contextuelle",
   "toast.copied": "Copié dans le presse-papiers",
+  "toast.copiedSecret": "Copié. Le presse-papiers sera vidé dans 1 minute",
   "net.localNode": "Nœud local",
   "net.testnet": "Réseau de test",
   "net.chain": "Chaîne {id}",

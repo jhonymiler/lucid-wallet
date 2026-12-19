@@ -23,6 +23,7 @@
   "header.copyAddress": "Copiar dirección de la cuenta",
   "header.popupNext": "El botón de la barra ahora abre Lucid como ventana emergente",
   "toast.copied": "Copiado al portapapeles",
+  "toast.copiedSecret": "Copiado. El portapapeles se borra en 1 minuto",
   "net.localNode": "Nodo local",
   "net.testnet": "Red de pruebas",
   "net.chain": "Cadena {id}",
