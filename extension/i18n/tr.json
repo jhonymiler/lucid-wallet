@@ -709,7 +709,5 @@
   "header.back": "Varlıklara dön",
   "assets.unverified": "Doğrulanmamış",
   "assets.unverifiedText": "Bu tokenler bu hesaba girdi veya hesaptan çıktı, ancak Lucid onları tanımıyor. Herkes istediği adla token gönderebilir: adlardaki bağlantıları açmayın ve kullanmadan önce sözleşmeyi kontrol edin.",
-  "assets.otherNetworks": "Diğer ağlardaki yerel coinler",
-  "assets.otherNetworksNote": "Öne çıkan, size ait ve kullandığınız ağlar. Her biri için tek hızlı okuma; geçiş yapıp doğrulamak için dokunun.",
   "net.tabMain": "Ana ağlar"
 }

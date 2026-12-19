@@ -709,7 +709,5 @@
   "header.back": "返回资产",
   "assets.unverified": "未验证",
   "assets.unverifiedText": "这些代币曾转入或转出此账户,但 Lucid 不认识它们。任何人都可以用任意名称发送代币:请勿打开名称中的链接,使用前请核对合约。",
-  "assets.otherNetworks": "其他网络上的原生币",
-  "assets.otherNetworksNote": "推荐网络、您的网络以及用过的网络。每个网络只快速读取一次;点按即可切换并验证。",
   "net.tabMain": "主网"
 }

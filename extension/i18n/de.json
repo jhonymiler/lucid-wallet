@@ -709,7 +709,5 @@
   "header.back": "Zurück zu Assets",
   "assets.unverified": "Nicht verifiziert",
   "assets.unverifiedText": "Diese Token gingen auf diesem Konto ein oder aus, aber Lucid kennt sie nicht. Jeder kann einen Token mit beliebigem Namen senden: Folgen Sie keinen Links in Namen und prüfen Sie den Vertrag vor der Nutzung.",
-  "assets.otherNetworks": "Native Coins in anderen Netzwerken",
-  "assets.otherNetworksNote": "Empfohlene, eigene und bereits genutzte Netzwerke. Je eine schnelle Abfrage; zum Wechseln und Prüfen antippen.",
   "net.tabMain": "Mainnets"
 }

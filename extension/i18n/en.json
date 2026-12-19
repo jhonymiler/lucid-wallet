@@ -709,7 +709,5 @@
   "header.back": "Back to assets",
   "assets.unverified": "Unverified",
   "assets.unverifiedText": "These tokens moved to or from this account, but Lucid does not know them. Anyone can send a token with any name: do not follow links in names, and check the contract before you use one.",
-  "assets.otherNetworks": "Native coins on other networks",
-  "assets.otherNetworksNote": "Featured networks, yours and those you have used. One quick reading each; tap to switch and verify.",
   "net.tabMain": "Mainnets"
 }
