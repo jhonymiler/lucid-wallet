@@ -132,7 +132,7 @@
   "assets.hideNamed": "{symbol} ausblenden",
   "assets.hidden": "Token ausgeblendet",
   "assets.emptyTitle": "Keine Token hinzugefügt",
-  "assets.emptyText": "Bekannte Token mit Guthaben erscheinen von selbst. Jeden anderen Token fügst du über seinen Vertrag hinzu.",
+  "assets.emptyText": "Token, die dieses Konto erhält, erscheinen von selbst. Sie können auch einen über seinen Vertrag hinzufügen.",
   "assets.addTitle": "Token über Vertrag hinzufügen",
   "assets.tokenAddress": "Adresse des Token-Vertrags",
   "assets.add": "Token hinzufügen",
@@ -706,5 +706,10 @@
   "chart.dataText": "Die Preise stammen von DefiLlama, einer öffentlichen API. Deine Wallet-Adresse wird nie dorthin gesendet.",
   "notifications.text": "Letzte Wallet-Aktivität und Sicherheitswarnungen.",
   "notifications.markRead": "Alle als gelesen markieren",
-  "header.back": "Zurück zu Assets"
+  "header.back": "Zurück zu Assets",
+  "assets.unverified": "Nicht verifiziert",
+  "assets.unverifiedText": "Diese Token gingen auf diesem Konto ein oder aus, aber Lucid kennt sie nicht. Jeder kann einen Token mit beliebigem Namen senden: Folgen Sie keinen Links in Namen und prüfen Sie den Vertrag vor der Nutzung.",
+  "assets.otherNetworks": "Native Coins in anderen Netzwerken",
+  "assets.otherNetworksNote": "Empfohlene, eigene und bereits genutzte Netzwerke. Je eine schnelle Abfrage; zum Wechseln und Prüfen antippen.",
+  "net.tabMain": "Mainnets"
 }

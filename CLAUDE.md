@@ -31,8 +31,12 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
   `kind: 'sign'` and no hash); `inbox[chainId:address]` caches incoming transfers of listed tokens found via
   `eth_getLogs`. `activity()` merges both for the selected account and chain. On networks in `BLOCKSCOUT` (and setting
   `useIndexer` on) history comes from Blockscout instead of the log scan.
-- Tokens of `tokenlist.json` with a balance are added on their own (`detectTokens`, JSON-RPC batch); a removed
+- Tokens of `tokenlist.json` with a balance are added on their own (`detectTokens`, JSON-RPC batch); any other token that
+  moved is found by `discoverTokens` (Transfer logs from any contract, storage `discovered`) or Blockscout (`indexed`) and marked
+  `unverified`: never priced, notified, matched by symbol or offered for payment requests. `addToken` clears the mark; a removed
   token goes to `hiddenTokens` so discovery does not bring it back.
+- The open assets screen follows the chain (`followAssets` → handler `pulse`, 12 s) and redraws only on a change. Native coins of
+  the other networks come from `nativeCoins` (featured + custom + `usedChains`, saved for 1 min), not the whole registry.
 - Phishing: `phishing.txt`/`phishing.json` (MetaMask eth-phishing-detect) become declarativeNetRequest dynamic rules on
   install (redirect to `blocked.html#<url>`, 10,000 domains per rule); "continue anyway" adds a session allow rule.
   The core (`phishing.rs`) also checks each dApp origin and flags look-alike recipients (`similar_address`).

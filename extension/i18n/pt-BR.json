@@ -132,7 +132,7 @@
   "assets.hideNamed": "Ocultar {symbol}",
   "assets.hidden": "Token ocultado",
   "assets.emptyTitle": "Nenhum token adicionado",
-  "assets.emptyText": "Tokens conhecidos com saldo aparecem sozinhos. Adicione qualquer outro token pelo contrato.",
+  "assets.emptyText": "Os tokens que esta conta recebe aparecem sozinhos. Você também pode adicionar um pelo contrato.",
   "assets.addTitle": "Adicionar token pelo contrato",
   "assets.tokenAddress": "Endereço do contrato do token",
   "assets.add": "Adicionar token",
@@ -706,5 +706,10 @@
   "chart.dataText": "Os preços vêm do DefiLlama, uma API pública. O endereço da sua carteira nunca é enviado a ela.",
   "notifications.text": "Atividade recente da carteira e alertas de segurança.",
   "notifications.markRead": "Marcar todas como lidas",
-  "header.back": "Voltar para Ativos"
+  "header.back": "Voltar para Ativos",
+  "assets.unverified": "Não verificado",
+  "assets.unverifiedText": "Estes tokens foram movimentados por esta conta, mas o Lucid não os conhece. Qualquer pessoa pode enviar um token com qualquer nome: não siga links em nomes e confira o contrato antes de usar.",
+  "assets.otherNetworks": "Moedas nativas em outras redes",
+  "assets.otherNetworksNote": "Redes em destaque, as suas e as que você já usou. Uma leitura rápida de cada; toque para trocar e verificar.",
+  "net.tabMain": "Principais"
 }

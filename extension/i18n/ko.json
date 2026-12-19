@@ -132,7 +132,7 @@
   "assets.hideNamed": "{symbol} 숨기기",
   "assets.hidden": "토큰을 숨겼습니다",
   "assets.emptyTitle": "추가된 토큰 없음",
-  "assets.emptyText": "잔액이 있는 알려진 토큰은 자동으로 표시됩니다. 다른 토큰은 컨트랙트로 추가하세요.",
+  "assets.emptyText": "이 계정이 받은 토큰은 자동으로 표시됩니다. 컨트랙트로 직접 추가할 수도 있습니다.",
   "assets.addTitle": "컨트랙트로 토큰 추가",
   "assets.tokenAddress": "토큰 컨트랙트 주소",
   "assets.add": "토큰 추가",
@@ -706,5 +706,10 @@
   "chart.dataText": "가격은 공개 API인 DefiLlama에서 가져옵니다. 지갑 주소는 절대 전송되지 않습니다.",
   "notifications.text": "최근 지갑 활동 및 보안 알림.",
   "notifications.markRead": "모두 읽음으로 표시",
-  "header.back": "자산으로 돌아가기"
+  "header.back": "자산으로 돌아가기",
+  "assets.unverified": "미확인",
+  "assets.unverifiedText": "이 계정에서 입출금된 토큰이지만 Lucid가 알지 못하는 토큰입니다. 누구나 원하는 이름으로 토큰을 보낼 수 있습니다. 이름에 있는 링크를 열지 말고, 사용하기 전에 컨트랙트를 확인하세요.",
+  "assets.otherNetworks": "다른 네트워크의 네이티브 코인",
+  "assets.otherNetworksNote": "추천 네트워크, 내 네트워크, 사용한 네트워크입니다. 각각 한 번만 빠르게 조회하며, 탭하면 전환하여 검증합니다.",
+  "net.tabMain": "메인넷"
 }

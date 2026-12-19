@@ -132,7 +132,7 @@
   "assets.hideNamed": "隐藏 {symbol}",
   "assets.hidden": "代币已隐藏",
   "assets.emptyTitle": "尚未添加代币",
-  "assets.emptyText": "有余额的已知代币会自动显示。其他代币请通过合约地址添加。",
+  "assets.emptyText": "此账户收到的代币会自动显示。您也可以通过合约地址添加代币。",
   "assets.addTitle": "通过合约添加代币",
   "assets.tokenAddress": "代币合约地址",
   "assets.add": "添加代币",
@@ -706,5 +706,10 @@
   "chart.dataText": "价格来自公共 API DefiLlama。您的钱包地址永远不会发送给它。",
   "notifications.text": "最近的钱包活动和安全警报。",
   "notifications.markRead": "全部标为已读",
-  "header.back": "返回资产"
+  "header.back": "返回资产",
+  "assets.unverified": "未验证",
+  "assets.unverifiedText": "这些代币曾转入或转出此账户,但 Lucid 不认识它们。任何人都可以用任意名称发送代币:请勿打开名称中的链接,使用前请核对合约。",
+  "assets.otherNetworks": "其他网络上的原生币",
+  "assets.otherNetworksNote": "推荐网络、您的网络以及用过的网络。每个网络只快速读取一次;点按即可切换并验证。",
+  "net.tabMain": "主网"
 }

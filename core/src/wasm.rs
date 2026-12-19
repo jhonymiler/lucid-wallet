@@ -53,6 +53,11 @@ pub fn derive_address(mnemonic: &str, index: u32) -> Result<String, JsError> {
 }
 
 #[wasm_bindgen]
+pub fn private_key(secret: &str, index: u32) -> Result<String, JsError> {
+    vault::private_key(secret, index).map_err(err)
+}
+
+#[wasm_bindgen]
 pub fn sign_transaction(mnemonic: &str, index: u32, tx_json: &str) -> Result<String, JsError> {
     let s = vault::signer(mnemonic, index).map_err(err)?;
     sign::sign_transaction(&s, &parse(tx_json)?).map_err(err)

@@ -344,7 +344,7 @@ async function showPrices(b, slots) {
   }
 }
 
-const fmtAmount = (d) => { const [i, f = ''] = String(d).split('.'); return f ? `${i}.${f.slice(0, 6).replace(/0+$/, '') || '0'}` : i; };
+const fmtAmount = (d) => { const [i, f = ''] = String(d).split('.'); if (i === '0' && /^0{6}0*[1-9]/.test(f)) return '<0.000001'; return f ? `${i}.${f.slice(0, 6).replace(/0+$/, '') || '0'}` : i; };
 
 // Optimistic reads: a view first shows the last answer saved for this account and network, marked as
 // updating, then swaps in the fresh one. `body.isConnected` is false once the user moved to another view.
@@ -356,7 +356,50 @@ async function assetsView(body) {
   if (old) renderAssets(body, old.value, old.at);
   else fill(body, intro(t('tab.assets'), t('assets.text')), h('div', { class: 'balance-card' }, skeleton(t('assets.loading'))));
   const b = await call('balances');
-  if (body.isConnected) renderAssets(body, b);
+  if (!body.isConnected) return;
+  renderAssets(body, b);
+  followAssets(body);
+}
+
+/** While the assets screen is open: shows deposits, spends and newly found tokens on its own. */
+async function followAssets(body) {
+  while (body.isConnected) {
+    if (!document.hidden) {
+      try {
+        const urls = await call('historySource');
+        // The indexer knows every token of this account; the background lists the new ones.
+        if (historyDue(urls)) await call('activity', { history: await fetchHistory(urls) });
+        otherNatives(body.querySelector('.other-natives'), true).catch(() => {}); // read again at most once a minute
+        const p = await call('pulse');
+        if (!body.isConnected) return;
+        if (p.chainId !== st.chainId || p.address !== st.account.address) return render(); // changed by a site or another window
+        const moved = (raw, v) => raw != null && raw !== '0x' && v?.value != null && BigInt(raw) !== BigInt(v.value);
+        const shown = new Map(lastBalances.tokens.map((tk) => [tk.address, tk]));
+        const changed = moved(p.native, lastBalances.native) || p.tokens.length !== shown.size
+          || p.tokens.some((tk) => !shown.has(tk.address) || moved(tk.raw, shown.get(tk.address)));
+        const b = changed ? await call('balances') : null;
+        // Never redraw over a contract address being typed: the next round shows the change.
+        if (b && body.isConnected && !body.querySelector('input')?.value) renderAssets(body, b);
+      } catch { /* a node failed: next round */ }
+    }
+    await new Promise((r) => setTimeout(r, 12_000));
+  }
+}
+
+const switchTo = async (n) => { await call('switchChain', { id: n.id }); toast(t('net.switched', { name: n.name })); current = { name: 'assets' }; render(); };
+
+/** The native coin of the other networks, under the tokens: saved answer first, then the fresh one. */
+async function otherNatives(slot, fresh) {
+  let drawn;
+  const draw = (list) => drawn !== (drawn = JSON.stringify(list)) && fill(slot, h('div', {}, h('h3', {}, t('assets.otherNetworks')), h('small', {}, t('assets.otherNetworksNote'))),
+    h('div', { class: 'list-card' }, list.filter((n) => n.id !== st.chainId).map((n) => h('button', { class: 'list-row network-row', onclick: () => switchTo(n) },
+      coin(n.symbol, '', netLogo(n)),
+      h('span', { class: 'grow' }, h('strong', {}, n.symbol), h('small', {}, n.name)),
+      n.display == null ? (n.local ? badge('', 'info', t('net.offline'), true) : '—') : h('strong', {}, fmtAmount(n.display)),
+      n.testnet && !n.local ? badge('', 'info', t('net.testnet'), true) : null))));
+  const old = await call('cached', { view: 'natives' });
+  if (old) draw(old.value);
+  if (fresh) draw(await call('nativeCoins'));
 }
 
 function renderAssets(body, b, staleAt = null) {
@@ -372,7 +415,11 @@ function renderAssets(body, b, staleAt = null) {
         try { await call('addToken', { address: addr.value.trim() }); toast(t('assets.added')); show('assets'); } catch (e) { fill(addOut, errorBox(e)); }
       },
     }, t('assets.add')));
-  const flagged = b.tokens.filter((tk) => tk.status !== 'consistent');
+  const flagged = b.tokens.filter((tk) => tk.status !== 'consistent' && !tk.unverified);
+  const others = h('div', { class: 'stack tight other-natives' });
+  const nameCell = (token, symbol, name, note) => (st.showPrices
+    ? h('button', { class: 'grow link-row', title: t('chart.price', { symbol }), onclick: () => show('chart', { token, symbol }) }, h('strong', {}, name), h('small', {}, note))
+    : h('div', { class: 'grow' }, h('strong', {}, name), h('small', {}, note)));
   const totalValue = h('strong');
   const slots = { total: h('div', { class: 'portfolio-total', hidden: true }, h('small', { class: 'overline' }, t('assets.totalPortfolio')), totalValue),
     totalValue, native: h('small', { class: 'price' }) };
@@ -386,23 +433,24 @@ function renderAssets(body, b, staleAt = null) {
       st.account.watch ? null : h('button', { class: 'btn primary grow', onclick: () => show('send') }, icon('send'), t('tab.send')),
       h('button', { class: 'btn grow', onclick: () => show('receive') }, icon('receive'), t('receive.title')),
       h('button', { class: 'btn grow', onclick: () => show('requests') }, icon('request'), t('request.action'))),
-    b.tokens.length
-      ? h('div', { class: 'stack tight' },
-        h('div', { class: 'row between' }, h('h3', {}, t('assets.tokens')), h('small', {}, t('assets.count', { count: b.tokens.length }))),
-        h('div', { class: 'asset-list' }, b.tokens.map((tk) => h('div', { class: 'asset-row' }, coin(tk.symbol, '', tokenLogo(st.chainId, tk.address)),
-          st.showPrices
-            ? h('button', { class: 'grow link-row', title: t('chart.price', { symbol: tk.symbol }), onclick: () => show('chart', { token: tk.address, symbol: tk.symbol }) },
-              h('strong', {}, tk.name ?? tk.symbol), h('small', {}, tk.symbol))
-            : h('div', { class: 'grow' }, h('strong', {}, tk.name ?? tk.symbol), h('small', {}, tk.symbol)),
-          h('div', { class: 'balance' }, tk.display == null ? '—' : fmtAmount(tk.display), h('br'), slots[tk.address], h('br'), statusBadge(tk)),
+    h('div', { class: 'stack tight' },
+        h('div', { class: 'row between' }, h('h3', {}, t('assets.tokens')), h('small', {}, t('assets.count', { count: b.tokens.length + 1 }))),
+        h('div', { class: 'asset-list' },
+          h('div', { class: 'asset-row' }, coin(b.native.symbol, '', nativeLogo(b.native.symbol)), nameCell('native', b.native.symbol, b.native.symbol, st.network.name),
+            h('div', { class: 'balance' }, b.native.display == null ? '—' : fmtAmount(b.native.display), h('br'), statusBadge(b.native))),
+          [...b.tokens].sort((x, y) => Number(!!x.unverified) - Number(!!y.unverified)).map((tk) => h('div', { class: 'asset-row' }, coin(tk.symbol, '', tokenLogo(st.chainId, tk.address)), nameCell(tk.address, tk.symbol, tk.name ?? tk.symbol, tk.unverified ? short(tk.address) : tk.symbol),
+          h('div', { class: 'balance' }, tk.display == null ? '—' : fmtAmount(tk.display), h('br'), slots[tk.address], h('br'),
+            tk.unverified ? badge('warn', 'alert', t('assets.unverified')) : statusBadge(tk)),
           h('button', {
             class: 'btn ghost icon', title: t('assets.hide'), 'aria-label': t('assets.hideNamed', { symbol: tk.symbol }),
             onclick: async () => { await call('removeToken', { address: tk.address }); toast(t('assets.hidden')); show('assets'); },
           }, icon('hide'))))),
-        flagged.map((tk) => notice(STATUS[tk.status][0], 'alert', `${tk.symbol} · ${t(STATUS[tk.status][2])}`, tk.diagnosis)))
-      : h('div', { class: 'empty' }, h('span', { class: 'coin' }, icon('wallet')), h('strong', {}, t('assets.emptyTitle')),
+        flagged.map((tk) => notice(STATUS[tk.status][0], 'alert', `${tk.symbol} · ${t(STATUS[tk.status][2])}`, tk.diagnosis)),
+        b.tokens.some((tk) => tk.unverified) ? notice('warn', 'alert', t('assets.unverified'), t('assets.unverifiedText')) : null),
+    b.tokens.length ? null : h('div', { class: 'empty' }, h('span', { class: 'coin' }, icon('wallet')), h('strong', {}, t('assets.emptyTitle')),
         h('p', {}, t('assets.emptyText'))),
-    addToken);
+    addToken, others);
+  otherNatives(others, !staleAt).catch(() => {});
   if (st.showPrices) showPrices(b, slots);
 }
 
@@ -417,9 +465,10 @@ async function sendView(body, setFooter, pre) {
     const v = addr === 'native' ? lastBalances?.native : lastBalances?.tokens.find((tk) => tk.address === addr);
     return v?.display ?? null;
   };
-  const opt = (value, symbol) => h('option', { value, selected: pre.symbol?.toLowerCase() === symbol.toLowerCase() || pre.asset === value },
-    avail(value) == null ? symbol : t('send.optionAvailable', { symbol, amount: fmtAmount(avail(value)) }));
-  const asset = h('select', {}, opt('native', st.network.symbol), tokens.map((tk) => opt(tk.address, tk.symbol)));
+  // "send 5 USDC" never picks an unverified token that calls itself USDC.
+  const opt = (value, symbol, unverified) => h('option', { value, selected: (!unverified && pre.symbol?.toLowerCase() === symbol.toLowerCase()) || pre.asset === value },
+    avail(value) == null ? symbol : t('send.optionAvailable', { symbol, amount: fmtAmount(avail(value)) }), unverified ? ` · ${t('assets.unverified')}` : null);
+  const asset = h('select', {}, opt('native', st.network.symbol), tokens.map((tk) => opt(tk.address, tk.symbol, tk.unverified)));
   const to = h('input', { placeholder: '0x…', spellcheck: 'false', value: pre.to ?? '', list: listId });
   const who = h('small');
   // Known names reassure; an unknown address gets a hint to compare it in full (address poisoning).
@@ -604,7 +653,7 @@ const signedAmount = (a) => (a.amount && !/^0 /.test(a.amount) && !['failed', 'd
 // The logo of what moved (its symbol is the amount's last word), with the direction as a small badge.
 const moved = (a) => {
   const sym = a.amount?.split(' ').pop();
-  const logo = !sym || a.kind === 'sign' ? null : sym.toUpperCase() === st.network.symbol.toUpperCase() ? nativeLogo(sym) : tokenLogo(st.chainId, null, sym);
+  const logo = !sym || a.kind === 'sign' || a.unverified ? null : sym.toUpperCase() === st.network.symbol.toUpperCase() ? nativeLogo(sym) : tokenLogo(st.chainId, null, sym);
   return logo ? h('span', { class: 'coin img' }, h('img', { src: `logos/${logo}`, alt: '' }), h('span', { class: `dir${a.incoming ? ' in' : ''}` }, icon(rowIcon(a))))
     : h('span', { class: `coin${a.incoming ? ' in' : ''}` }, icon(rowIcon(a)));
 };
@@ -617,6 +666,8 @@ const fetchHistory = async (urls) => (await Promise.allSettled(urls.map((u) => f
   .then((r) => (r.ok ? r.json() : null))))).map((r) => r.value ?? null);
 
 const historyAt = new Map();
+// At most once a minute per account and network; in between the background reuses the last answer.
+const historyDue = (urls) => !!urls && Date.now() - (historyAt.get(urls[0]) ?? 0) > 60_000 && !!historyAt.set(urls[0], Date.now());
 
 // Every page of a Blockscout list, following next_page_params. shortcut: at most 20 pages (1000 items).
 async function fetchPages(url, max = 20) {
@@ -632,23 +683,23 @@ async function fetchPages(url, max = 20) {
   return pages;
 }
 
-async function activityView(body) {
+async function activityView(body, _footer, _arg, again = false) {
   clearTimeout(poll);
-  const old = await call('cached', { view: 'activity' });
+  const old = again ? null : await call('cached', { view: 'activity' });
   if (old) renderActivity(body, old.value, old.at);
-  else fill(body, intro(t('tab.activity'), t('activity.text')), skeleton(t('confirm.loading')));
+  else if (!again) fill(body, intro(t('tab.activity'), t('activity.text')), skeleton(t('confirm.loading')));
   let list = await call('activity');
   if (!body.isConnected) return;
   const urls = await call('historySource');
-  // At most once a minute per account and network; in between the background reuses the last answer.
-  if (urls && Date.now() - (historyAt.get(urls[0]) ?? 0) > 60_000) {
-    historyAt.set(urls[0], Date.now());
+  if (historyDue(urls)) {
     if (old) renderActivity(body, list, old.at);
     list = await call('activity', { history: await fetchHistory(urls) });
     if (!body.isConnected) return;
   }
   renderActivity(body, list);
-  if (list.some((a) => a.status === 'pending')) poll = setTimeout(() => body.isConnected && activityView(body), 4000);
+  // Keeps following while open, so a transfer received now shows without a reload.
+  const follow = () => body.isConnected && activityView(body, null, null, true).catch(() => { poll = setTimeout(follow, 20_000); });
+  poll = setTimeout(follow, list.some((a) => a.status === 'pending') ? 4000 : 20_000);
 }
 
 function renderActivity(body, list, staleAt = null) {
@@ -668,7 +719,7 @@ function renderActivity(body, list, staleAt = null) {
     h('div', { class: 'grow' },
       h('div', { class: 'row between wrap' }, h('strong', {}, txTitle(a)),
         amount && a.status === 'success' ? h('span', { class: `amount${a.incoming ? ' in' : ''}` }, amount) : badge(k, ic, t(label), true)),
-      h('small', {}, `${new Date(a.time).toLocaleString(lang)} · ${who ?? 'Lucid'}`),
+      h('small', {}, `${new Date(a.time).toLocaleString(lang)} · ${who ?? 'Lucid'}${a.unverified ? ` · ${t('assets.unverified')}` : ''}`),
       a.status === 'pending' && !a.incoming ? h('p', {}, t('activity.waiting')) : null,
       a.status === 'replaced' ? h('p', {}, t('activity.replacedNote')) : null,
       a.status === 'dropped' ? h('p', {}, t('activity.droppedNote')) : null,
@@ -694,28 +745,41 @@ async function networksView(body) {
   const q = h('input', { class: 'search', placeholder: t('net.search'), 'aria-label': t('net.searchLabel') });
   const hint = h('small');
   const list = h('div', { class: 'list-card' });
+  let kind = 'all';
+  const chips = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('net.title') },
+    [['all', 'activity.all'], ['main', 'net.tabMain'], ['testnet', 'net.groupTestnets'], ['local', 'net.groupLocal'], ['mine', 'net.groupMine']].map(([k, label]) => h('button', {
+      class: `chip${k === kind ? ' is-selected' : ''}`, role: 'tab', 'aria-selected': String(k === kind),
+      onclick: (e) => {
+        kind = k;
+        for (const c of chips.children) { c.classList.toggle('is-selected', c === e.currentTarget); c.setAttribute('aria-selected', String(c === e.currentTarget)); }
+        draw();
+      },
+    }, t(label))));
   fill(body, overlayTitle(t('net.title')),
     h('div', { class: 'row' },
       h('button', { class: 'btn grow', onclick: () => show('network', st.chainId) }, icon('edit'), t('net.manageCurrent')),
       h('button', { class: 'btn grow', onclick: () => show('network', null) }, icon('plus'), t('net.add'))),
-    q, hint, list);
+    q, chips, hint, list);
   q.focus();
   const local = await call('probeLocal').catch(() => ({}));
   const row = (n) => h('button', {
     class: `list-row network-row${n.id === st.chainId ? ' is-selected' : ''}`,
-    onclick: async () => { await call('switchChain', { id: n.id }); toast(t('net.switched', { name: n.name })); current = { name: 'assets' }; render(); },
+    onclick: () => switchTo(n),
   }, coin(n.symbol, '', netLogo(n)), h('span', { class: 'grow' }, h('strong', {}, n.name), h('small', {}, `#${n.id} · ${n.symbol}`)),
   n.id === st.chainId ? badge('good', 'check', t('net.selected'), true)
     : n.local ? (local[n.id] ? badge('good', 'check', t('net.online'), true) : badge('warn', 'info', t('net.offline'), true))
       : n.testnet ? badge('', 'info', t('net.testnet'), true) : null);
   const draw = async () => {
-    const r = await call('networks', { q: q.value });
+    const asked = `${kind}|${q.value}`;
+    const r = await call('networks', { q: q.value, kind });
+    if (asked !== `${kind}|${q.value}`) return; // a later tab or search is on its way
     if (q.value.trim()) {
       hint.textContent = t('net.shown', { count: r.list.length, total: r.total });
       return fill(list, ...(r.list.length ? r.list.map(row) : [h('div', { class: 'list-row' }, h('small', {}, t('net.none')))]));
     }
     hint.textContent = t('net.featuredHint', { total: r.total });
     const group = (label, items) => (items.length ? [h('div', { class: 'group-label' }, label), ...items.map(row)] : []);
+    if (!r.list.length) return fill(list, h('div', { class: 'list-row' }, h('small', {}, t('net.none'))));
     fill(list, 
       ...group(t('net.groupLocal'), r.list.filter((n) => n.local)),
       ...group(t('net.groupMine'), r.list.filter((n) => n.custom && !n.local)),
@@ -742,13 +806,27 @@ const secretBox = (secret, out) => h('div', { class: 'secret' },
     h('button', { class: 'btn grow', onclick: () => copy(secret) }, icon('copy'), t('common.copy')),
     h('button', { class: 'btn grow', onclick: () => fill(out) }, icon('eye'), t('common.hide'))));
 
+/** The current account's private key, or the recovery phrase behind it, shown after the password. */
+function revealRow(key) {
+  const pw = pwInput();
+  const out = h('div');
+  return disclosure('key', t(key ? 'common.privateKey' : 'common.recoveryPhrase'),
+    key ? notice('warn', 'alert', t('account.neverShareKey'), t('account.neverShareKeyText')) : notice('warn', 'alert', t('account.neverShare'), t('account.neverShareText')),
+    field(t('common.password'), pw),
+    h('button', {
+      class: 'btn full',
+      onclick: async () => {
+        try { fill(out, secretBox(await call('reveal', { password: pw.value, key }), out)); pw.value = ''; } catch (e) { fill(out, errorBox(e)); }
+      },
+    }, icon('eye'), t(key ? 'account.revealKey' : 'account.reveal')),
+    out);
+}
+
 function accountsView(body) {
   const a = st.account;
   const name = h('input', { value: a.name ?? '', placeholder: t('account.name', { n: a.index + 1 }), maxlength: '32' });
   const rmPw = pwInput();
   const rmOut = h('div');
-  const pw = pwInput();
-  const out = h('div');
   const kind = a.watch ? 'watch' : a.ledger ? 'ledger' : a.imported ? 'key' : 'phrase';
   // One group per wallet (phrase, private key), Ledger accounts together, watch-only addresses at the end.
   const groups = new Map();
@@ -792,16 +870,8 @@ function accountsView(body) {
       disclosure('edit', t('account.rename'),
         field(t('account.nameLabel'), name),
         h('button', { class: 'btn full', onclick: async () => { await call('renameAccount', { index: a.index, name: name.value }); toast(t('account.renamed')); render(); } }, t('common.save'))),
-      kind === 'watch' || kind === 'ledger' ? null : disclosure('key', t(kind === 'key' ? 'common.privateKey' : 'common.recoveryPhrase'),
-        kind === 'key' ? notice('warn', 'alert', t('account.neverShareKey'), t('account.neverShareKeyText')) : notice('warn', 'alert', t('account.neverShare'), t('account.neverShareText')),
-        field(t('common.password'), pw),
-        h('button', {
-          class: 'btn full',
-          onclick: async () => {
-            try { fill(out, secretBox(await call('reveal', { password: pw.value }), out)); pw.value = ''; } catch (e) { fill(out, errorBox(e)); }
-          },
-        }, icon('eye'), t(kind === 'key' ? 'account.revealKey' : 'account.reveal')),
-        out),
+      kind === 'phrase' ? revealRow(false) : null,
+      kind === 'phrase' || kind === 'key' ? revealRow(true) : null,
       st.accounts.length > 1 ? h('div', { class: 'danger-zone' }, disclosure('trash', t('account.remove'),
         notice('danger', 'alert', t('account.removeWarn'), t(kind === 'watch' ? 'account.removeWatchText' : 'account.removeText')),
         field(t('common.password'), rmPw), rmOut,
