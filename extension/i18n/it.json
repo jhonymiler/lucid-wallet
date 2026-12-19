@@ -709,7 +709,5 @@
   "header.back": "Torna agli asset",
   "assets.unverified": "Non verificato",
   "assets.unverifiedText": "Questi token sono entrati o usciti da questo account, ma Lucid non li conosce. Chiunque può inviare un token con qualsiasi nome: non seguire i link nei nomi e controlla il contratto prima di usarlo.",
-  "assets.otherNetworks": "Monete native su altre reti",
-  "assets.otherNetworksNote": "Reti in evidenza, le tue e quelle già usate. Una lettura rapida per ciascuna; tocca per cambiare e verificare.",
   "net.tabMain": "Principali"
 }

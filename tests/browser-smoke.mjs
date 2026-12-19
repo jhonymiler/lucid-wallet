@@ -130,15 +130,11 @@ try {
   const shownBalance = () => panel.eval(`document.querySelector('.balance-number')?.textContent ?? ''`);
   for (let i = 0; i < 40 && !(await shownBalance()).startsWith('2.5 '); i++) await sleep(500);
   assert.ok((await shownBalance()).startsWith('2.5 '), `deposit ${dep} not shown: ${await shownBalance()}`);
-  await panel.eval(`chrome.storage.local.remove('cache:natives:all:${me.toLowerCase()}')`); // saved for a minute
-  const natives = await call('nativeCoins');
-  assert.equal(natives.find((n) => n.id === 1337).display, '2.5');
-  assert.ok([1, 8453, 11155111, 31337].every((id) => natives.some((n) => n.id === id)), 'a featured network is missing');
-  assert.equal(natives.find((n) => n.id === 31337).display, null); // same port, another chain
-  for (let i = 0; i < 20 && !(await panel.eval(`document.querySelectorAll('.other-natives .list-row').length`)); i++) await sleep(500);
-  assert.equal(await panel.eval(`document.querySelectorAll('.other-natives .list-row').length`), natives.length - 1);
+  // The list starts with the native coin of the selected network, and shows no other network.
+  assert.equal(await panel.eval(`document.querySelectorAll('.asset-row').length`), 1);
+  assert.match(await panel.eval(`document.querySelector('.asset-row').textContent`), /^ETHGanache \(local\)2\.5/);
   await panel.shot('2-assets-after-deposit');
-  console.log('ok deposit shown without a reload; native coins of', natives.length, 'networks');
+  console.log('ok deposit shown without a reload');
   console.log('ok verified balance:', bal.native.display, bal.native.status, '-', bal.native.diagnosis);
 
   // Alerts: the first check records balances, the next one tells about money that arrived in between.

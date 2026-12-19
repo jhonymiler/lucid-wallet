@@ -136,7 +136,7 @@ The format, the fee study it is based on and its limits are in [docs/PAYMENTS.md
 | **Pay a request link** | Paste a payment link into Send: token, recipient and amount are filled in, and the request's reference goes with the payment |
 | **Notifications** | Funds received, transactions confirmed or failed, and an alert when money leaves an account without Lucid sending it |
 | **Speed up and cancel** | Replace a stuck transaction with correctly priced fees |
-| **Tokens and history** | Every token an account receives appears on its own, marked unverified when Lucid does not know it; native coins of all featured networks, testnets and local nodes in one list; full history from Blockscout (optional) |
+| **Tokens and history** | Every token an account receives appears on its own, marked unverified when Lucid does not know it, on any network; full history from Blockscout (optional) |
 | **2,590 EVM networks** | From the public chain registry, plus testnets and local nodes (Ganache, Anvil, Hardhat) |
 | **11 languages** | English, Português, Español, Français, Deutsch, Italiano, Türkçe, Русский, 日本語, 한국어, 简体中文 |
 | **Side panel or popup** | Keep the wallet open next to the dApp, or use a classic popup. <kbd>Ctrl</kbd>+<kbd>K</kbd> opens a command palette |
@@ -150,7 +150,6 @@ The format, the fee study it is based on and its limits are in [docs/PAYMENTS.md
 - Phishing checks run against a bundled list: the sites you visit are never sent anywhere.
 - Token and network logos are bundled: opening the wallet never tells a server what you hold.
 - USD prices (DefiLlama) and full history (Blockscout) are optional and can be turned off in Settings.
-- The Assets screen reads your native balance on the featured networks, your own and those you have used, so public nodes of those networks see your address.
 - Notifications check your accounts on the selected network once a minute, through the same public nodes; they can be turned off too.
 - Payment requests and their notes stay on your machine. Only the request id travels, in the payment itself.
 
