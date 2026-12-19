@@ -208,8 +208,6 @@ async function unlock(password) {
 
 async function switchChain(id) {
   await store.set('chainId', Number(id));
-  const used = await store.get('usedChains', []);
-  if (!used.includes(Number(id))) await store.set('usedChains', [...used, Number(id)]);
   broadcast('chainChanged', hex(id));
 }
 
@@ -508,30 +506,6 @@ async function pulse() {
   const raw = await rpcBatch(s.chainId, [native, ...tokens.map((t) => ['eth_call', [{ to: t.address, data: SEL.balanceOf + pad(s.address) }, 'latest']])])
     .catch(async () => [await rpc(s.chainId, ...native)]); // no node takes batches: the native coin alone
   return { chainId: s.chainId, address: s.address, native: raw[0], tokens: tokens.map((t, i) => ({ address: t.address, raw: raw[i + 1] ?? null })) };
-}
-
-// The native coin on every featured network (testnets and local nodes included), the user's own networks and any they used.
-// shortcut: not all 2,590 registry networks: that would hand the address to thousands of servers. Selecting one adds it here.
-async function nativeCoins() {
-  await ready;
-  const { address, chainId } = await current();
-  const all = { chainId: 'all', address };
-  const old = await store.get(cacheKey('natives', all));
-  if (old && Date.now() - old.at < 60_000) return old.value;
-  const used = new Set([chainId, ...(await store.get('usedChains', [])), ...(await store.get('activity', [])).map((a) => a.chainId),
-    ...Object.keys(await store.get('tokens', {})).map(Number)]);
-  const nets = (await networks()).filter((n) => n.featured || n.custom || n.local || used.has(n.id));
-  const list = await Promise.all(nets.map(async (n) => {
-    // First of 3 nodes to answer: a quick total, not the verification of the selected network.
-    const raw = await Promise.any(n.rpcs.slice(0, 3).map(async (url) => {
-      // Ganache and Anvil share one port: only the chain that is really running has a balance.
-      if (n.local && Number(await rpcAt(url, 'eth_chainId', [], 2000)) !== n.id) throw new Error('another chain');
-      return BigInt(await rpcAt(url, 'eth_getBalance', [address, 'latest'], 5000));
-    })).catch(() => null);
-    return { id: n.id, name: n.name, symbol: n.symbol, testnet: !!n.testnet, local: !!n.local, display: raw == null ? null : core.format_units(raw.toString(), n.decimals) };
-  }));
-  const rank = (n) => (n.display == null ? 2 : n.display === '0' ? 1 : 0);
-  return remember('natives', all, list.sort((a, b) => rank(a) - rank(b)));
 }
 
 // ---------- permissions center ----------
@@ -1561,7 +1535,6 @@ const handlers = {
   },
   balances: () => balances(),
   pulse: () => pulse(),
-  nativeCoins: () => nativeCoins(),
   async tokens() {
     const s = await current();
     return (await store.get('tokens', {}))[s.chainId] ?? [];
@@ -1663,8 +1636,7 @@ const handlers = {
   },
   activity: ({ history } = {}) => activity(history),
   historySource: async () => historySource(await current()),
-  cached: async ({ view }) => (['balances', 'activity', 'permissions'].includes(view) ? store.get(cacheKey(view, await current()))
-    : view === 'natives' ? store.get(cacheKey(view, { chainId: 'all', address: (await current()).address })) : null),
+  cached: async ({ view }) => (['balances', 'activity', 'permissions'].includes(view) ? store.get(cacheKey(view, await current())) : null),
   permissions: ({ sent } = {}) => scanPermissions(sent),
   approvalSource: async () => approvalSource(await current()),
   // Address poisoning check for a typed recipient: does it imitate an address this account dealt with?

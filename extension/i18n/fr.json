@@ -709,7 +709,5 @@
   "header.back": "Retour aux actifs",
   "assets.unverified": "Non vérifié",
   "assets.unverifiedText": "Ces jetons sont entrés ou sortis de ce compte, mais Lucid ne les connaît pas. N’importe qui peut envoyer un jeton portant n’importe quel nom : ne suivez pas les liens dans les noms et vérifiez le contrat avant usage.",
-  "assets.otherNetworks": "Monnaies natives sur d’autres réseaux",
-  "assets.otherNetworksNote": "Réseaux en vedette, les vôtres et ceux déjà utilisés. Une lecture rapide pour chacun ; touchez pour changer et vérifier.",
   "net.tabMain": "Principaux"
 }

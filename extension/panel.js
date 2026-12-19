@@ -369,7 +369,6 @@ async function followAssets(body) {
         const urls = await call('historySource');
         // The indexer knows every token of this account; the background lists the new ones.
         if (historyDue(urls)) await call('activity', { history: await fetchHistory(urls) });
-        otherNatives(body.querySelector('.other-natives'), true).catch(() => {}); // read again at most once a minute
         const p = await call('pulse');
         if (!body.isConnected) return;
         if (p.chainId !== st.chainId || p.address !== st.account.address) return render(); // changed by a site or another window
@@ -388,20 +387,6 @@ async function followAssets(body) {
 
 const switchTo = async (n) => { await call('switchChain', { id: n.id }); toast(t('net.switched', { name: n.name })); current = { name: 'assets' }; render(); };
 
-/** The native coin of the other networks, under the tokens: saved answer first, then the fresh one. */
-async function otherNatives(slot, fresh) {
-  let drawn;
-  const draw = (list) => drawn !== (drawn = JSON.stringify(list)) && fill(slot, h('div', {}, h('h3', {}, t('assets.otherNetworks')), h('small', {}, t('assets.otherNetworksNote'))),
-    h('div', { class: 'list-card' }, list.filter((n) => n.id !== st.chainId).map((n) => h('button', { class: 'list-row network-row', onclick: () => switchTo(n) },
-      coin(n.symbol, '', netLogo(n)),
-      h('span', { class: 'grow' }, h('strong', {}, n.symbol), h('small', {}, n.name)),
-      n.display == null ? (n.local ? badge('', 'info', t('net.offline'), true) : '—') : h('strong', {}, fmtAmount(n.display)),
-      n.testnet && !n.local ? badge('', 'info', t('net.testnet'), true) : null))));
-  const old = await call('cached', { view: 'natives' });
-  if (old) draw(old.value);
-  if (fresh) draw(await call('nativeCoins'));
-}
-
 function renderAssets(body, b, staleAt = null) {
   lastBalances = b;
   const addr = h('input', { placeholder: '0x…', spellcheck: 'false' });
@@ -416,7 +401,6 @@ function renderAssets(body, b, staleAt = null) {
       },
     }, t('assets.add')));
   const flagged = b.tokens.filter((tk) => tk.status !== 'consistent' && !tk.unverified);
-  const others = h('div', { class: 'stack tight other-natives' });
   const nameCell = (token, symbol, name, note) => (st.showPrices
     ? h('button', { class: 'grow link-row', title: t('chart.price', { symbol }), onclick: () => show('chart', { token, symbol }) }, h('strong', {}, name), h('small', {}, note))
     : h('div', { class: 'grow' }, h('strong', {}, name), h('small', {}, note)));
@@ -449,8 +433,7 @@ function renderAssets(body, b, staleAt = null) {
         b.tokens.some((tk) => tk.unverified) ? notice('warn', 'alert', t('assets.unverified'), t('assets.unverifiedText')) : null),
     b.tokens.length ? null : h('div', { class: 'empty' }, h('span', { class: 'coin' }, icon('wallet')), h('strong', {}, t('assets.emptyTitle')),
         h('p', {}, t('assets.emptyText'))),
-    addToken, others);
-  otherNatives(others, !staleAt).catch(() => {});
+    addToken);
   if (st.showPrices) showPrices(b, slots);
 }
 
