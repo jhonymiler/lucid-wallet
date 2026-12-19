@@ -132,7 +132,7 @@
   "assets.hideNamed": "{symbol} を非表示",
   "assets.hidden": "トークンを非表示にしました",
   "assets.emptyTitle": "トークンが追加されていません",
-  "assets.emptyText": "残高のある既知のトークンは自動で表示されます。その他のトークンはコントラクトから追加してください。",
+  "assets.emptyText": "このアカウントが受け取ったトークンは自動で表示されます。コントラクトから追加することもできます。",
   "assets.addTitle": "コントラクトでトークンを追加",
   "assets.tokenAddress": "トークンのコントラクトアドレス",
   "assets.add": "トークンを追加",
@@ -706,5 +706,10 @@
   "chart.dataText": "価格は公開 API の DefiLlama から取得します。ウォレットのアドレスが送信されることはありません。",
   "notifications.text": "最近のウォレットのアクティビティとセキュリティ警告。",
   "notifications.markRead": "すべて既読にする",
-  "header.back": "資産に戻る"
+  "header.back": "資産に戻る",
+  "assets.unverified": "未検証",
+  "assets.unverifiedText": "これらのトークンはこのアカウントで入出金がありましたが、Lucid の既知のトークンではありません。誰でも好きな名前のトークンを送れます。名前に含まれるリンクは開かず、使う前にコントラクトを確認してください。",
+  "assets.otherNetworks": "他のネットワークのネイティブコイン",
+  "assets.otherNetworksNote": "注目のネットワーク、自分のネットワーク、使用済みのネットワーク。それぞれ 1 回の簡易読み取りです。タップすると切り替えて検証します。",
+  "net.tabMain": "メインネット"
 }

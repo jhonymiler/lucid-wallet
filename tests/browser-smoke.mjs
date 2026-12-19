@@ -125,6 +125,20 @@ try {
   await panel.eval('location.reload(); true');
   await sleep(2500);
   await panel.shot('2-assets');
+  // A deposit shows on the open screen without a reload.
+  const dep = await rpc('eth_sendTransaction', [{ from: funder, to: me, value: '0x6f05b59d3b20000' }]); // 0.5 ETH
+  const shownBalance = () => panel.eval(`document.querySelector('.balance-number')?.textContent ?? ''`);
+  for (let i = 0; i < 40 && !(await shownBalance()).startsWith('2.5 '); i++) await sleep(500);
+  assert.ok((await shownBalance()).startsWith('2.5 '), `deposit ${dep} not shown: ${await shownBalance()}`);
+  await panel.eval(`chrome.storage.local.remove('cache:natives:all:${me.toLowerCase()}')`); // saved for a minute
+  const natives = await call('nativeCoins');
+  assert.equal(natives.find((n) => n.id === 1337).display, '2.5');
+  assert.ok([1, 8453, 11155111, 31337].every((id) => natives.some((n) => n.id === id)), 'a featured network is missing');
+  assert.equal(natives.find((n) => n.id === 31337).display, null); // same port, another chain
+  for (let i = 0; i < 20 && !(await panel.eval(`document.querySelectorAll('.other-natives .list-row').length`)); i++) await sleep(500);
+  assert.equal(await panel.eval(`document.querySelectorAll('.other-natives .list-row').length`), natives.length - 1);
+  await panel.shot('2-assets-after-deposit');
+  console.log('ok deposit shown without a reload; native coins of', natives.length, 'networks');
   console.log('ok verified balance:', bal.native.display, bal.native.status, '-', bal.native.diagnosis);
 
   // Alerts: the first check records balances, the next one tells about money that arrived in between.
@@ -253,6 +267,18 @@ try {
   const tin = await rpc('eth_sendTransaction', [{ from: funder, to: tokenAddr, data: '0xa9059cbb' + pad32(second.address.toLowerCase()) + pad32((25_000_000).toString(16)) }]);
   for (let i = 0; i < 50 && !(await rpc('eth_getTransactionReceipt', [tin])); i++) await sleep(200);
   await call('selectAccount', { index: second.index });
+  // Nobody listed this token: the transfer alone brings it in, marked unverified and kept out of payment requests.
+  await call('watchNow');
+  const foundToken = (await call('tokens')).find((x) => x.address.toLowerCase() === tokenAddr.toLowerCase());
+  assert.deepEqual([foundToken?.symbol, foundToken?.decimals, foundToken?.unverified], ['TUSD', 6, true]);
+  assert.equal((await call('balances')).tokens[0].display, '25');
+  assert.ok(!(await call('requestAssets')).some((x) => x.address === foundToken.address));
+  // A removed token stays out, and adding it by hand vouches for it.
+  await call('removeToken', { address: foundToken.address });
+  await worker.eval(`chrome.storage.local.remove('discovered')`);
+  await call('watchNow');
+  assert.equal((await call('tokens')).length, 0);
+  console.log('ok unknown token received: listed as unverified, stays removed');
   await call('addToken', { address: tokenAddr });
   const withToken = await call('activity');
   assert.deepEqual(withToken.filter((a) => a.scanned).map((a) => [a.hash, a.incoming, a.amount, a.from.toLowerCase()]), [[tin, true, '25 TUSD', funder.toLowerCase()]]);
@@ -298,6 +324,8 @@ try {
   await call('removeToken', { address: (await call('tokens'))[0].address });
   await call('selectAccount', { index: 0 });
   assert.equal(await call('reveal', { password: 'smoke-test-pass' }), phrase);
+  assert.match(await call('reveal', { password: 'smoke-test-pass', key: true }), /^0x[0-9a-f]{64}$/);
+  await assert.rejects(call('reveal', { password: 'wrong-password', key: true }), /password/i);
   console.log('ok keyring: phrase + private key side by side, key account sent', keyHash.slice(0, 18) + '…');
 
   // Account management: rename, watch-only, remove (password checked).
@@ -400,6 +428,8 @@ try {
     ['accounts', `document.querySelectorAll('.selector')[1].click()`],
     ['watch', `[...document.querySelectorAll('.list-row')].find(b => b.textContent.includes('Watch an address')).click()`],
     ['networks', `document.querySelectorAll('.selector')[0].click()`],
+    ['networks-testnets', `document.querySelectorAll('.chips .chip')[2].click()`],
+    ['networks-local', `document.querySelectorAll('.chips .chip')[3].click()`],
     ['network', `[...document.querySelectorAll('.wallet-body button')].find(b => b.textContent.includes('Manage network')).click()`],
     ['activity', `document.querySelectorAll('nav.tabs button')[3].click()`],
     ['tx', `document.querySelector('.tx-row').click()`],

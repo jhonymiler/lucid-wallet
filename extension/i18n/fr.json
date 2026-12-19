@@ -132,7 +132,7 @@
   "assets.hideNamed": "Masquer {symbol}",
   "assets.hidden": "Jeton masqué",
   "assets.emptyTitle": "Aucun jeton ajouté",
-  "assets.emptyText": "Les jetons connus avec un solde apparaissent d’eux-mêmes. Ajoutez tout autre jeton par son contrat.",
+  "assets.emptyText": "Les jetons reçus par ce compte apparaissent d’eux-mêmes. Vous pouvez aussi en ajouter un par son contrat.",
   "assets.addTitle": "Ajouter un jeton par contrat",
   "assets.tokenAddress": "Adresse du contrat du jeton",
   "assets.add": "Ajouter le jeton",
@@ -706,5 +706,10 @@
   "chart.dataText": "Les prix viennent de DefiLlama, une API publique. L’adresse de votre portefeuille ne lui est jamais envoyée.",
   "notifications.text": "Activité récente du portefeuille et alertes de sécurité.",
   "notifications.markRead": "Tout marquer comme lu",
-  "header.back": "Retour aux actifs"
+  "header.back": "Retour aux actifs",
+  "assets.unverified": "Non vérifié",
+  "assets.unverifiedText": "Ces jetons sont entrés ou sortis de ce compte, mais Lucid ne les connaît pas. N’importe qui peut envoyer un jeton portant n’importe quel nom : ne suivez pas les liens dans les noms et vérifiez le contrat avant usage.",
+  "assets.otherNetworks": "Monnaies natives sur d’autres réseaux",
+  "assets.otherNetworksNote": "Réseaux en vedette, les vôtres et ceux déjà utilisés. Une lecture rapide pour chacun ; touchez pour changer et vérifier.",
+  "net.tabMain": "Principaux"
 }
