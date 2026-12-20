@@ -49,6 +49,7 @@ function cdp(wsUrl) {
   const ready = new Promise((r) => { ws.onopen = r; });
   return {
     errors,
+    send: async (...a) => { await ready; return send(...a); },
     async eval(expr) {
       await ready;
       const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
@@ -109,6 +110,11 @@ try {
   assert.equal(st.locked, false);
   const me = st.account.address;
   console.log('ok onboarding (entropy board path), account', me);
+
+  // Unlocked, the session storage holds a sealed keyring only.
+  const held = await panel.eval(`chrome.storage.session.get(null).then((s) => JSON.stringify(s))`);
+  assert.ok(held.includes('"keyring"') && !phrase.split(' ').some((w) => held.includes(w)), 'the phrase is readable in session storage');
+  console.log('ok session keyring sealed');
 
   const nets = await call('networks', { q: '' });
   assert.ok(nets.total > 2000, `only ${nets.total} networks`);
@@ -434,6 +440,7 @@ try {
     ['phrase', `[...document.querySelectorAll('button')].find(b => b.textContent.includes('Skip / continue')).click()`],
     ['backup (check)', `document.querySelector('.checkbox input').click(); [...document.querySelectorAll('footer button, button')].reverse().find(b => b.textContent.trim() === 'Continue').click()`],
   ];
+  await panel.eval(`window.csp = []; document.addEventListener('securitypolicyviolation', (e) => csp.push(e.violatedDirective + ' ' + e.blockedURI)); true`);
   for (const [name, js] of screens) {
     await panel.eval(`(() => { ${js}; return true; })()`);
     await sleep(1200);
@@ -441,6 +448,7 @@ try {
     assert.ok(text.length > 20 && !/\[object|\bnull\b|\bundefined\b|NaN/.test(text), `${name}: ${text.slice(0, 160)}`);
     await panel.shot(`7-${name.split(' ')[0]}`);
   }
+  assert.deepEqual(await panel.eval('csp'), [], 'our own pages break the CSP');
   console.log('ok new screens render');
 
   // Toolbar button can open the side panel or a popup; the popup is the same page at 360x600.
@@ -459,6 +467,45 @@ try {
   await trap.shot('9-phishing-blocked');
   trap.close();
   console.log('ok phishing site redirected to the warning page:', listed);
+
+  // A site cannot frame the warning page (clickjacking "continue"), and only a listed host can be let through.
+  await page.eval(`new Promise((r) => { const f = document.createElement('iframe'); f.onload = r; f.src = 'chrome-extension://${extId}/blocked.html#https://${listed}/'; document.body.append(f); setTimeout(r, 3000); })`);
+  const framed = (await targets()).filter((x) => x.type === 'iframe');
+  for (const f of framed) { const c = cdp(f.webSocketDebuggerUrl); assert.equal(await c.eval(`!!document.querySelector('#app')`), false, 'blocked.html rendered in a frame'); c.close(); }
+  await assert.rejects(call('allowSite', { host: listed.split('.').pop() }), /Not a blocked site/);
+  await call('allowSite', { host: listed });
+  const odd = await openTab(`chrome-extension://${extId}/blocked.html#javascript:alert(1)`);
+  assert.equal(await odd.eval(`document.querySelectorAll('details').length`), 0);
+  odd.close();
+  console.log('ok warning page: not framed, no javascript: link, only listed hosts allowed');
+
+  // An explorer URL from a dApp that is not https is dropped, also when an older version already saved it.
+  const net9 = (id, explorer) => ({ id, name: 'X', symbol: 'X', decimals: 18, rpcs: [RPC], explorer, custom: true });
+  await worker.eval(`chrome.storage.local.set({ customNetworks: ${JSON.stringify([net9(990001, 'javascript:alert(1)'), net9(990002, 'https://scan.example/')])} })`);
+  assert.equal((await call('networkInfo', { id: 990001 })).net.explorer, null);
+  assert.equal((await call('networkInfo', { id: 990002 })).net.explorer, 'https://scan.example');
+  console.log('ok explorer links: https only');
+
+  // Clipboard: the alarm set by copying a secret replaces it. The alarm is shortened here.
+  await panel.send('Browser.grantPermissions', { origin: `chrome-extension://${extId}`, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+  await panel.send('Page.bringToFront');
+  await panel.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await panel.eval(`navigator.clipboard.writeText('secret').then(() => true)`);
+  assert.equal(await panel.eval('navigator.clipboard.readText()'), 'secret');
+  await call('wipeClipboardLater');
+  assert.ok(await worker.eval(`chrome.alarms.get('clipboard').then((a) => !!a)`));
+  await worker.eval(`chrome.alarms.create('clipboard', { when: Date.now() + 500 }).then(() => true)`);
+  let clip; for (let i = 0; i < 40 && (clip = await panel.eval('navigator.clipboard.readText()')) === 'secret'; i++) await sleep(1000);
+  assert.equal(clip.trim(), '');
+  console.log('ok copied secret wiped from the clipboard');
+
+  // The computer's screen locks: so does the wallet, and the sealing key goes away.
+  assert.equal((await call('state')).locked, false);
+  await worker.eval(`chrome.idle.onStateChanged.dispatch('locked'); true`);
+  await sleep(500);
+  assert.equal((await call('state')).locked, true);
+  assert.equal(await worker.eval(`new Promise((r) => { const o = indexedDB.open('seal', 1); o.onsuccess = () => { const q = o.result.transaction('keys').objectStore('keys').count(); q.onsuccess = () => { o.result.close(); r(q.result); }; }; })`), 0);
+  console.log('ok wallet locks with the screen');
 
   // Address poisoning: same first and last 4 characters as a known account, different middle.
   const fake = other.slice(0, 6) + [...other.slice(6, 38)].map((c) => (c === '0' ? '1' : '0')).join('') + other.slice(38);

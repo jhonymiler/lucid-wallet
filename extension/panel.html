@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Narrower than the manifest's policy, which must let the background reach any RPC. Hosts: BLOCKSCOUT in background.js. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://*.blockscout.com https://explorer.optimism.io">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lucid</title>
   <link rel="stylesheet" href="style.css">

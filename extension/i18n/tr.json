@@ -23,6 +23,7 @@
   "header.copyAddress": "Hesap adresini kopyala",
   "header.popupNext": "Araç çubuğu düğmesi artık Lucid’yı açılır pencerede açıyor",
   "toast.copied": "Panoya kopyalandı",
+  "toast.copiedSecret": "Kopyalandı. Pano 1 dakika içinde temizlenir",
   "net.localNode": "Yerel düğüm",
   "net.testnet": "Test ağı",
   "net.chain": "Zincir {id}",

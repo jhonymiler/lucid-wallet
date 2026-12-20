@@ -42,6 +42,8 @@ let builtin;
 async function networks() {
   builtin ??= await fetch(api.runtime.getURL('networks.json')).then((r) => r.json());
   const custom = await store.get('customNetworks', []);
+  // A dApp chose these explorer URLs (wallet_addEthereumChain): they become links, so only https ones are kept.
+  for (const n of custom) n.explorer = typeof n.explorer === 'string' && /^https:\/\//i.test(n.explorer) ? n.explorer.replace(/\/$/, '') : null;
   return [...custom, ...builtin.filter((n) => !custom.some((c) => c.id === n.id))];
 }
 const network = async (id) => (await networks()).find((n) => n.id === Number(id));
@@ -124,8 +126,43 @@ const walletIdOf = (account) => (account.watch || account.ledger ? null : accoun
 const walletOf = (k, account) => k.wallets.find((w) => w.id === walletIdOf(account)) ?? null;
 const LOCK_CHOICES = [5, 15, 30, 60, 240];
 
+// While unlocked, the keyring sits in session storage sealed with a non-extractable AES key kept apart, in IndexedDB, so
+// a dump of the storage shows no phrase. Code running inside the extension can still open it.
+const sealKey = (mode, run) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('seal', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('keys');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction('keys', mode);
+    const r = run(tx.objectStore('keys'));
+    tx.oncomplete = () => { open.result.close(); resolve(r.result); };
+    tx.onabort = () => { open.result.close(); reject(tx.error); };
+  };
+});
+const readSealKey = () => sealKey('readonly', (s) => s.get('k'));
+
+async function setKeyring(k) {
+  let key = (await sess.get('keyring')) && (await readSealKey()); // a new key for every unlock
+  if (!key) {
+    key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    await sealKey('readwrite', (s) => s.put(key, 'k'));
+  }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(k)));
+  await sess.set('keyring', { iv: [...iv], data: [...new Uint8Array(data)] });
+}
+
+/** The unlocked keyring, or null while locked. */
+async function openKeyring() {
+  const box = await sess.get('keyring');
+  const key = box && (await readSealKey());
+  if (!key) return null;
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(box.iv) }, key, new Uint8Array(box.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
 async function keyring() {
-  const k = await sess.get('keyring');
+  const k = await openKeyring();
   if (!k) throw rpcError(4100, 'The wallet is locked.');
   api.alarms.create('autolock', { delayInMinutes: await store.get('lockMinutes', LOCK_MINUTES) });
   return k;
@@ -146,7 +183,7 @@ async function rewriteVault(password, change, newPassword = password) {
   const k = parseKeyring(core.vault_decrypt(await store.get('vault'), password));
   change?.(k);
   await store.set('vault', core.vault_encrypt(JSON.stringify(k), newPassword));
-  if (await sess.get('keyring')) await sess.set('keyring', k);
+  if (await sess.get('keyring')) await setKeyring(k);
   return k;
 }
 
@@ -155,8 +192,19 @@ const nextIndex = (accounts) => Math.max(-1, ...accounts.map((a) => a.index)) + 
 async function lock() {
   await api.storage.session.remove('keyring');
   api.alarms.clear('autolock');
+  await sealKey('readwrite', (s) => s.clear());
 }
 api.alarms.onAlarm.addListener((a) => a.name === 'autolock' && lock());
+api.idle.onStateChanged.addListener((s) => s === 'locked' && lock()); // the computer's screen was locked
+
+// A copied secret leaves the clipboard after a minute, even with the panel closed. Chromium's service worker has no
+// clipboard, so an offscreen page writes it; Firefox's background page can.
+async function wipeClipboard() {
+  if (!api.offscreen) return navigator.clipboard.writeText('');
+  await api.offscreen.createDocument({ url: 'offscreen.html', reasons: ['CLIPBOARD'], justification: 'Remove a copied secret from the clipboard.' });
+  await api.offscreen.closeDocument();
+}
+api.alarms.onAlarm.addListener((a) => a.name === 'clipboard' && wipeClipboard().catch((e) => console.warn('clipboard', e)));
 
 /** First wallet, or a restore that replaces everything. */
 async function saveVault(mnemonic, password) {
@@ -166,7 +214,7 @@ async function saveVault(mnemonic, password) {
   await store.set('vault', core.vault_encrypt(JSON.stringify(k), password));
   await store.set('accounts', [{ index: 0, wallet: 'w1', path: 0, address: core.derive_address(secret, 0) }]);
   await store.set('account', 0);
-  await sess.set('keyring', k);
+  await setKeyring(k);
 }
 
 /** Adds a phrase or private key next to the existing wallets; the current password re-encrypts the vault. */
@@ -189,7 +237,7 @@ async function addWallet(mnemonic, password) {
   if (same) Object.assign(same, { watch: undefined, wallet: id, path: 0, address });
   else accounts.push({ index, wallet: id, path: 0, address });
   await store.set('accounts', accounts);
-  await sess.set('keyring', k);
+  await setKeyring(k);
   await store.set('account', index);
   broadcast('accountsChanged', [address]);
   return { index };
@@ -202,7 +250,7 @@ async function unlock(password) {
   // v1 -> v2 keyring, and vaults made with weaker Argon2 params than today's default: re-encrypt once.
   const kdf = JSON.parse(await store.get('vault')).kdf ?? {};
   if (!plain.startsWith('{') || kdf.m < 64 * 1024 || kdf.t < 3) await store.set('vault', core.vault_encrypt(JSON.stringify(k), password));
-  await sess.set('keyring', k);
+  await setKeyring(k);
   await keyring(); // arms the auto-lock
 }
 
@@ -616,6 +664,7 @@ async function scanIncoming(s) {
 
 // ---------- history from Blockscout: a public explorer, no key; the user can turn it off ----------
 // The RPC cannot list an address's transactions; an indexer can. Blockscout sees which address is asked about.
+// A host outside *.blockscout.com must also be in the CSP of panel.html.
 const BLOCKSCOUT = { 1: 'https://eth.blockscout.com', 10: 'https://explorer.optimism.io', 137: 'https://polygon.blockscout.com',
   324: 'https://zksync.blockscout.com', 8453: 'https://base.blockscout.com', 42161: 'https://arbitrum.blockscout.com',
   42220: 'https://celo.blockscout.com', 84532: 'https://base-sepolia.blockscout.com', 11155111: 'https://eth-sepolia.blockscout.com' };
@@ -1471,7 +1520,7 @@ const handlers = {
   },
   async state() {
     const s = await current();
-    const [hasVault, k, connected] = await Promise.all([store.get('vault'), sess.get('keyring'), store.get('connected', {})]);
+    const [hasVault, k, connected] = await Promise.all([store.get('vault'), openKeyring(), store.get('connected', {})]);
     // `imported`: the account comes from a private key (one account, nothing to derive). Flags only, never secrets.
     const imported = (a) => !!(k && a && isKey(walletOf(k, a)?.secret ?? ''));
     return { hasVault: !!hasVault, locked: !k, chainId: s.chainId, network: s.net, connected: Object.keys(connected),
@@ -1493,6 +1542,7 @@ const handlers = {
   addWallet: ({ mnemonic, password }) => addWallet(mnemonic, password),
   unlock: ({ password }) => unlock(password),
   lock: () => lock(),
+  wipeClipboardLater: () => api.alarms.create('clipboard', { delayInMinutes: 1 }),
   async reveal({ password, key }) { // the secret behind the current account only; `key`: its private key, not the phrase
     await ready;
     const { account } = await current();
@@ -1664,6 +1714,8 @@ const handlers = {
   // "Continue anyway" on blocked.html: allowed until the browser restarts (session rule).
   async allowSite({ host }) {
     if (!/^[a-z0-9.-]+$/i.test(host ?? '')) throw new Error('Bad host.'); // programming error
+    // The rule covers subdomains too: allowing a host that is not on the list, like "com", would open every site under it.
+    if ((await checkSite(`https://${host}`)).status !== 'blocked') throw new Error('Not a blocked site.');
     const id = 100_000 + (Math.abs([...host].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 1_000_000);
     await api.declarativeNetRequest.updateSessionRules({ removeRuleIds: [id],
       addRules: [{ id, priority: 2, action: { type: 'allow' }, condition: { requestDomains: [host.toLowerCase()], resourceTypes: ['main_frame'] } }] });

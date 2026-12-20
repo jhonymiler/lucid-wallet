@@ -23,6 +23,7 @@
   "header.copyAddress": "Copy account address",
   "header.popupNext": "The toolbar button now opens Lucid as a popup",
   "toast.copied": "Copied to clipboard",
+  "toast.copiedSecret": "Copied. The clipboard is cleared in 1 minute",
   "net.localNode": "Local node",
   "net.testnet": "Testnet",
   "net.chain": "Chain {id}",

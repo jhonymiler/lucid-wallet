@@ -18,6 +18,12 @@ the wallet API, a bypass of the phishing or simulation checks.
 
 Out of scope: third-party RPC nodes, Blockscout, and the public lists Lucid bundles (report those upstream).
 
+## What Lucid cannot protect against
+
+A program running as your user on your computer, or a browser started with `--remote-debugging-port`, can control the
+extension while it is unlocked. Do not keep real funds in a browser profile with remote debugging enabled, and
+install Lucid from a release, not from a folder you develop in.
+
 ## Status
 
 Lucid has **not been audited**. Ledger support is experimental and has not been tested on a physical device.
