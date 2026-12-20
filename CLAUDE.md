@@ -25,6 +25,9 @@ Public repo: github.com/jhonymiler/lucid-wallet (Apache-2.0). Public docs: `READ
 - UI/core strings live in `extension/i18n/<code>.json` (flat keys, `{name}` placeholders; `en.json` is source
   and fallback). Rust embeds them (`core/src/i18n.rs`, `tr!`), pages use `t()` from `ui.js`. A new string goes in
   **every** catalog: `cargo test` fails on missing keys/placeholders. dApp-facing EIP-1193 errors stay English.
+- Unlocked keyring: `setKeyring()`/`openKeyring()` only. Storage `session.keyring` is AES-GCM sealed, the key is in IndexedDB `seal`.
+- CSP (manifest) has no inline styles: use `el.style.x =`, not a `style` attribute. `panel.html` narrows `connect-src` to the
+  Blockscout hosts, so a page that must call a new host needs it there.
 - Vault plaintext is the keyring `{ v: 2, wallets: [{ id, secret }] }` (secret = phrase or `0x` key); a v1 vault
   (bare secret) is upgraded on unlock. Accounts in storage: `{ index, wallet, path, address }`; sign via `signerOf()`.
 - Activity: storage `activity` logs what this wallet sent or signed (all accounts and chains; signatures have

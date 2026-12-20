@@ -1,7 +1,7 @@
 // Shown instead of a site on the phishing list (the browser redirects here; the original URL is in the hash).
 import { api, call, h, fill, icon, brandMark, notice, t, loadLang } from './ui.js';
 
-const url = (() => { try { return new URL(location.hash.slice(1)); } catch { return null; } })();
+const url = (() => { try { const u = new URL(location.hash.slice(1)); return /^https?:$/.test(u.protocol) ? u : null; } catch { return null; } })();
 const host = url?.hostname ?? '';
 
 async function leave() {

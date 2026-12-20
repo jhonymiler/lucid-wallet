@@ -23,6 +23,7 @@
   "header.copyAddress": "Copiar endereço da conta",
   "header.popupNext": "O botão da barra agora abre a Lucid como popup",
   "toast.copied": "Copiado para a área de transferência",
+  "toast.copiedSecret": "Copiado. A área de transferência será limpa em 1 minuto",
   "net.localNode": "Nó local",
   "net.testnet": "Rede de teste",
   "net.chain": "Rede {id}",

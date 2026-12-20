@@ -23,6 +23,7 @@
   "header.copyAddress": "Copia indirizzo dell’account",
   "header.popupNext": "Il pulsante della barra ora apre Lucid come popup",
   "toast.copied": "Copiato negli appunti",
+  "toast.copiedSecret": "Copiato. Gli appunti vengono svuotati tra 1 minuto",
   "net.localNode": "Nodo locale",
   "net.testnet": "Rete di test",
   "net.chain": "Chain {id}",

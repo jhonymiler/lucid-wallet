@@ -23,6 +23,7 @@
   "header.copyAddress": "アカウントのアドレスをコピー",
   "header.popupNext": "ツールバーのボタンで Lucid がポップアップで開くようになりました",
   "toast.copied": "クリップボードにコピーしました",
+  "toast.copiedSecret": "コピーしました。クリップボードは1分後に消去されます",
   "net.localNode": "ローカルノード",
   "net.testnet": "テストネット",
   "net.chain": "チェーン {id}",
