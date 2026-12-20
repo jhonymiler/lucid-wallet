@@ -1,5 +1,6 @@
 //! Minimal ABI: only what the wallet needs to read and write.
 
+use alloy_dyn_abi::{DynSolType, DynSolValue};
 use alloy_primitives::{Address, Bytes, U256, utils};
 
 pub const TRANSFER: [u8; 4] = [0xa9, 0x05, 0x9c, 0xbb];
@@ -102,9 +103,48 @@ pub fn is_unlimited(v: U256) -> bool {
     v >= U256::from(1) << 159
 }
 
+/// Calldata of Multicall3 `aggregate3`: `balanceOf(owner)` on every token, where one failing call does not stop the rest.
+pub fn encode_balances(owner: Address, tokens: &[Address]) -> Vec<u8> {
+    let mut data = vec![0x70, 0xa0, 0x82, 0x31];
+    data.extend_from_slice(owner.into_word().as_slice());
+    let calls = tokens.iter()
+        .map(|t| DynSolValue::Tuple(vec![DynSolValue::Address(*t), DynSolValue::Bool(true), DynSolValue::Bytes(data.clone())]))
+        .collect();
+    let mut out = vec![0x82, 0xad, 0x56, 0xcb];
+    out.extend(DynSolValue::Tuple(vec![DynSolValue::Array(calls)]).abi_encode_params());
+    out
+}
+
+/// The balances `aggregate3` returned, in the order asked. `None` for a token that did not answer with a number.
+pub fn decode_balances(ret: &[u8]) -> Result<Vec<Option<U256>>, String> {
+    let ty = DynSolType::parse("((bool,bytes)[])").map_err(|e| e.to_string())?;
+    let value = ty.abi_decode_params(ret).map_err(|e| e.to_string())?;
+    let list = value.as_tuple().and_then(|t| t.first()).and_then(|v| v.as_array()).ok_or("not a list of results")?;
+    Ok(list.iter().map(|r| match r.as_tuple() {
+        Some([DynSolValue::Bool(true), DynSolValue::Bytes(b)]) if b.len() >= 32 => Some(U256::from_be_slice(&b[..32])),
+        _ => None,
+    }).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_many_balances_in_one_call() {
+        let (owner, token) = (Address::repeat_byte(0x11), Address::repeat_byte(0x22));
+        let data = encode_balances(owner, &[token, owner]);
+        assert_eq!(data[..4], [0x82, 0xad, 0x56, 0xcb]);
+        let ty = DynSolType::parse("((address,bool,bytes)[])").unwrap();
+        let calls = ty.abi_decode_params(&data[4..]).unwrap();
+        let first = calls.as_tuple().unwrap()[0].as_array().unwrap()[0].as_tuple().unwrap().to_vec();
+        assert_eq!(first[0], DynSolValue::Address(token));
+        assert_eq!(first[2].as_bytes().unwrap().len(), 36);
+        let r = |ok, b: &[u8]| DynSolValue::Tuple(vec![DynSolValue::Bool(ok), DynSolValue::Bytes(b.to_vec())]);
+        let ret = DynSolValue::Tuple(vec![DynSolValue::Array(vec![r(true, &U256::from(7).to_be_bytes::<32>()), r(false, &[]), r(true, &[])])]);
+        assert_eq!(decode_balances(&ret.abi_encode_params()).unwrap(), vec![Some(U256::from(7)), None, None]);
+        assert!(decode_balances(&[]).is_err()); // no Multicall3 on this network
+    }
     use alloy_primitives::{address, hex};
 
     #[test]

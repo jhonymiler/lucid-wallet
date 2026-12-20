@@ -33,6 +33,6 @@ jobs:
         with:
           node-version: 22
       - name: JavaScript syntax
-        run: for f in extension/*.js scripts/*.mjs tests/*.mjs; do node --check "$f"; done
+        run: for f in extension/*.js scripts/*.mjs tests/*.mjs; do node --input-type=module --check < "$f" || exit 1; done
       - name: Manifest and catalogs are valid JSON
         run: for f in extension/manifest.json extension/i18n/*.json; do node -e "JSON.parse(require('fs').readFileSync('$f', 'utf8'))" || exit 1; done

@@ -304,14 +304,6 @@ details[open] summary{margin-bottom:10px}
 .wallet-body[data-view=receive] .receive{padding:12px 0}
 .wallet-body[data-view=receive] .receive .btn{min-height:42px}
 .wallet-body[data-view=chart] .chart-card .badge{justify-self:start}
-.assets-overview{align-items:center;gap:8px}
-.assets-overview .intro{min-width:0}
-.assets-overview .intro p{display:block!important;max-width:150px!important;text-align:left!important;white-space:nowrap;font-size:10px!important}
-.portfolio-total{display:grid;justify-items:end;gap:2px;flex:none}
-.portfolio-total .overline{font-size:9px;letter-spacing:.09em}
-.portfolio-total strong{font-size:21px;line-height:1.12;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wallet-body[data-view=assets] .balance-card .price{display:none}
-@media(max-width:340px){.portfolio-total strong{font-size:18px}.assets-overview .intro p{max-width:105px!important;font-size:10px!important}}
 .account-bar{align-items:center;gap:8px}
 .network-display{display:flex;align-items:center;flex:0 0 94px;min-width:0;padding:0 3px}
 .network-name{display:grid;min-width:0}
@@ -494,3 +486,7 @@ svg.chart-line.danger{color:var(--danger)}
 .portfolio>.portfolio-total{display:block}
 /* Bundled network logos are full-colour: no blend, which the design's glyph logos use and which hides colour on dark. */
 .network-logo-image{mix-blend-mode:normal!important;filter:none!important}
+/* The account's total over every network, above the selected network's card. */
+.total-all{padding:0 4px}
+.total-all:not([hidden]){display:grid;gap:4px}
+.total-all strong{font-size:17px;font-variant-numeric:tabular-nums}

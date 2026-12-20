@@ -150,6 +150,7 @@ The format, the fee study it is based on and its limits are in [docs/PAYMENTS.md
 - Phishing checks run against a bundled list: the sites you visit are never sent anywhere.
 - Token and network logos are bundled: opening the wallet never tells a server what you hold.
 - USD prices (DefiLlama) and full history (Blockscout) are optional and can be turned off in Settings.
+- With dollar values on, Assets adds up what the account holds on the main networks, so public nodes of those networks see your address. Turn dollar values off to stop it.
 - Notifications check your accounts on the selected network once a minute, through the same public nodes; they can be turned off too.
 - Payment requests and their notes stay on your machine. Only the request id travels, in the payment itself.
 
