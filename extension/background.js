@@ -37,6 +37,14 @@ const tr = (key, args = {}) => {
   try { return core.t(key, JSON.stringify(args)); } catch { return key; } // core not loaded yet
 };
 
+// Read, change, write as one step: several networks add tokens at the same time, and the last write would win.
+let editing = Promise.resolve();
+const edit = (key, change) => {
+  const done = editing.then(async () => { const v = await store.get(key, {}); change(v); await store.set(key, v); });
+  editing = done.catch(() => {});
+  return done;
+};
+
 // ---------- networks ----------
 let builtin;
 async function networks() {
@@ -276,6 +284,23 @@ async function tokenInfo(chainId, address) {
   return tokenCache.get(key);
 }
 
+// Multicall3 has the same address on almost every network: hundreds of balances in one call. Public nodes refuse or rate-limit
+// the equivalent batch. Networks without it (zkSync, local nodes) fall back to the batch.
+const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
+/** The account's balance of each token, as hex; null for a token that gives none. Throws when no node answers. */
+async function tokenBalances(chainId, owner, tokens) {
+  await ready;
+  const out = [];
+  for (let i = 0; i < tokens.length; i += 250) {
+    const part = tokens.slice(i, i + 250);
+    const read = await rpc(chainId, 'eth_call', [{ to: MULTICALL3, data: core.encode_balances(owner, JSON.stringify(part)) }, 'latest'], { anyNode: true })
+      .then((r) => JSON.parse(core.decode_balances(r)))
+      .catch(() => rpcBatch(chainId, part.map((to) => ['eth_call', [{ to, data: SEL.balanceOf + pad(owner) }, 'latest']])));
+    out.push(...read.map((v) => (/^0x[0-9a-f]{1,64}$/i.test(v ?? '') ? v : null)));
+  }
+  return out;
+}
+
 // ---------- token discovery: known tokens with a balance, found over RPC (no API) ----------
 // The curated list (tokenlist.json) is asked for balances; tokens outside it are found by their transfers (discoverTokens).
 let tokenList;
@@ -293,16 +318,15 @@ async function detectTokens(s) {
   const hidden = new Set((await store.get('hiddenTokens', {}))[s.chainId] ?? []);
   const has = new Set(((await store.get('tokens', {}))[s.chainId] ?? []).map((t) => t.address.toLowerCase()));
   const todo = known.filter(([a]) => !hidden.has(a.toLowerCase()) && !has.has(a.toLowerCase()));
-  const raw = await rpcBatch(s.chainId, todo.map(([a]) => ['eth_call', [{ to: a, data: SEL.balanceOf + pad(s.address) }, 'latest']]));
-  const found = todo.filter((_, i) => /^0x[0-9a-f]+$/i.test(raw[i] ?? '') && BigInt(raw[i]) > 0n);
-  const tokens = await store.get('tokens', {});
-  const list = (tokens[s.chainId] ??= []);
-  for (const [address, symbol, decimals] of found) {
-    if (!list.some((t) => t.address.toLowerCase() === address.toLowerCase())) list.push({ address: core.checksum_address(address), symbol, decimals, auto: true });
-  }
-  await store.set('tokens', tokens);
-  seen[key] = Date.now();
-  await store.set('detected', seen);
+  const raw = await tokenBalances(s.chainId, s.address, todo.map(([a]) => a));
+  const found = todo.filter((_, i) => raw[i] && BigInt(raw[i]) > 0n);
+  if (found.length) await edit('tokens', (tokens) => {
+    const list = (tokens[s.chainId] ??= []);
+    for (const [address, symbol, decimals] of found) {
+      if (!list.some((t) => t.address.toLowerCase() === address.toLowerCase())) list.push({ address: core.checksum_address(address), symbol, decimals, auto: true });
+    }
+  });
+  await edit('detected', (all) => { all[key] = Date.now(); });
 }
 
 // ---------- token discovery: any token that moved to or from this wallet's accounts ----------
@@ -328,10 +352,10 @@ async function addFoundTokens(chainId, candidates) {
     found.push({ address: core.checksum_address(a), symbol, decimals: info.decimals, auto: true, ...(known.has(a) ? {} : { unverified: true }) });
   }
   if (found.length) {
-    const tokens = await store.get('tokens', {});
-    const list = (tokens[chainId] ??= []);
-    for (const tk of found) if (!list.some((x) => x.address.toLowerCase() === tk.address.toLowerCase())) list.push(tk);
-    await store.set('tokens', tokens);
+    await edit('tokens', (tokens) => {
+      const list = (tokens[chainId] ??= []);
+      for (const tk of found) if (!list.some((x) => x.address.toLowerCase() === tk.address.toLowerCase())) list.push(tk);
+    });
   }
   if (unread) throw new Error('a token could not be read'); // the caller scans the same blocks again
 }
@@ -504,15 +528,22 @@ const remember = async (type, s, value) => { await store.set(cacheKey(type, s), 
 // Ask up to 10 public RPCs in parallel and keep the first 3 that answer: many public endpoints
 // are dead or rate-limited (HTTP 403/429), which says nothing about the balance itself.
 async function readings(net, read) {
-  const all = await Promise.all(net.rpcs.slice(0, 10).map(async (url) => {
-    const source = new URL(url).host;
-    try {
-      const [block, value] = await Promise.all([rpcAt(url, 'eth_blockNumber', [], 6000), read(url)]);
-      return { source, block: Number(block), value };
-    } catch (e) {
-      return { source, error: e.message };
-    }
-  }));
+  const all = [];
+  // The third good answer ends the wait: a dead node would hold the screen for its whole timeout.
+  await new Promise((done) => {
+    const urls = net.rpcs.slice(0, 10);
+    if (!urls.length) done();
+    urls.forEach(async (url) => {
+      const source = new URL(url).host;
+      try {
+        const [block, value] = await Promise.all([rpcAt(url, 'eth_blockNumber', [], 6000), read(url)]);
+        all.push({ source, block: Number(block), value });
+      } catch (e) {
+        all.push({ source, error: e.message });
+      }
+      if (all.length === urls.length || all.filter((r) => !r.error).length === 3) done();
+    });
+  });
   const ok = all.filter((r) => !r.error).slice(0, 3);
   // Failures only matter when fewer than 3 sources answered.
   return ok.length >= 3 ? ok : [...ok, ...all.filter((r) => r.error).slice(0, 3 - ok.length)];
@@ -521,8 +552,8 @@ async function readings(net, read) {
 async function balances() {
   await ready;
   const s = await current();
-  await detectTokens(s).catch(() => {}); // a failed discovery is retried on the next view
-  const tokens = (await store.get('tokens', {}))[s.chainId] ?? [];
+  detectTokens(s).catch(() => {}); // a token found now shows on the next pulse; a failure is retried on the next view
+  let tokens = (await store.get('tokens', {}))[s.chainId] ?? [];
   const verdict = (rs, symbol, decimals) => {
     const v = JSON.parse(core.verify_balance(JSON.stringify(rs), symbol, decimals));
     const big = (x) => (x == null || x === '0x' ? null : BigInt(x));
@@ -535,10 +566,17 @@ async function balances() {
   // Unverified tokens can be many (airdrops): one batched reading for all, so they do not use up the nodes' rate limits.
   const balanceCall = (t) => ['eth_call', [{ to: t.address, data: SEL.balanceOf + pad(s.address) }, 'latest']];
   const loose = tokens.filter((t) => t.unverified);
-  const batch = rpcBatch(s.chainId, loose.map(balanceCall)).catch(() => []);
+  const sure = new Map(tokens.filter((t) => !t.unverified).map((t) => [t, readings(s.net, (url) => rpcAt(url, ...balanceCall(t), 6000))]));
+  const batch = await rpcBatch(s.chainId, loose.map(balanceCall)).catch(() => []);
+  // Empty answer = no contract there: v0.4 could list a token of the network selected before. It does not belong here.
+  const strays = new Set(loose.filter((t, i) => t.auto && batch[i] === '0x').map((t) => t.address));
+  if (strays.size) {
+    await edit('tokens', (all) => { all[s.chainId] = (all[s.chainId] ?? []).filter((t) => !(t.unverified && strays.has(t.address))); });
+    tokens = tokens.filter((t) => !strays.has(t.address));
+  }
   const toks = tokens.map(async (t) => {
-    const raw = t.unverified ? (await batch)[loose.indexOf(t)] : null;
-    const rs = !t.unverified ? await readings(s.net, (url) => rpcAt(url, ...balanceCall(t), 6000))
+    const raw = t.unverified ? batch[loose.indexOf(t)] : null;
+    const rs = !t.unverified ? await sure.get(t)
       : [/^0x[0-9a-f]{1,64}$/i.test(raw ?? '') ? { source: 'RPC', value: raw } : { source: 'RPC', error: 'no answer' }];
     return { ...t, ...verdict(rs, t.symbol, t.decimals) };
   });
@@ -582,9 +620,10 @@ const APPROVE_CALLS = { '0x095ea7b3': 'erc20', '0x39509351': 'erc20', '0xa22cb46
 const PERMIT2 = '0x000000000022d473030f116ddee9f6b43ac78ba3';
 const approvalSource = async (s) => (await historySource(s)) && `${BLOCKSCOUT[s.chainId]}/api/v2/addresses/${s.address}/transactions?filter=from`;
 
-async function scanPermissions(sent) {
+async function scanPermissions(sent, source) {
   await ready;
   const s = await current();
+  if (source !== (await approvalSource(s))) sent = null; // fetched for the network or account selected before
   const head = Number(await rpc(s.chainId, 'eth_blockNumber'));
   const filter = { topics: [[TOPIC_APPROVAL, TOPIC_APPROVAL_ALL], '0x' + pad(s.address)] };
   const { from, logs } = await getLogs(s.chainId, filter, head);
@@ -728,7 +767,8 @@ async function indexed(s, [txs, transfers, held]) {
 
 // The selected account's view on the selected network: what it sent or signed, transfers to it from this
 // wallet's other accounts, and incoming token transfers found on chain.
-async function activity(history) {
+/** `history`: the raw answers of `from`, the first URL of historySource(). */
+async function activity(history, from) {
   const s = await current();
   const me = s.address?.toLowerCase();
   if (!me) return [];
@@ -737,7 +777,8 @@ async function activity(history) {
     .filter((a) => !a.incoming || (a.kind !== 'sign' && recipientOf(a.tx) === me && a.mode !== 'cancel' && ['pending', 'success'].includes(a.status)));
   // Where the indexer answers, it covers incoming transfers too: the slow RPC log scan is skipped.
   const source = await historySource(s);
-  const fromIndexer = !source ? null : history?.some(Boolean) ? indexed(s, history.map((x) => x ?? {})) : sess.get(historyKey(s));
+  // The user may have switched network or account while the page fetched: another network's history is not shown here.
+  const fromIndexer = !source ? null : history?.some(Boolean) && from === source[0] ? indexed(s, history.map((x) => x ?? {})) : sess.get(historyKey(s));
   const [found, idx] = await Promise.all([source ? [] : scanIncoming(s).catch(() => []), Promise.resolve(fromIndexer).then((x) => x ?? [], () => [])]);
   const explorer = s.net.explorer ?? null;
   const loose = new Set(((await store.get('tokens', {}))[s.chainId] ?? []).filter((t) => t.unverified).map((t) => t.address));
@@ -748,6 +789,7 @@ async function activity(history) {
 }
 
 async function activityLog() {
+  const nets = await networks();
   // shortcut: incoming entries from scans live in `inbox`, this log holds what this wallet sent or signed
   const list = await store.get('activity', []);
   let changed = false;
@@ -757,7 +799,7 @@ async function activityLog() {
       const was = a.status;
       a.status = r.status === '0x1' ? 'success' : 'failed';
       changed = true;
-      if (was === 'pending') notifyUser(`tx:${a.hash}`, tr(a.status === 'success' ? 'notify.confirmed' : 'notify.failed'), a.title);
+      if (was === 'pending') notifyUser(`tx:${a.hash}`, tr(a.status === 'success' ? 'notify.confirmed' : 'notify.failed'), [a.title, nets.find((n) => n.id === a.chainId)?.name].filter(Boolean).join(' · '));
     } else if (a.status === 'pending' && a.nonce != null) {
       // Its nonce is used and it has no receipt: another transaction (a replacement) took the slot.
       const used = await rpc(a.chainId, 'eth_getTransactionCount', [a.from, 'latest']).then(Number, () => -1);
@@ -765,7 +807,6 @@ async function activityLog() {
     }
   }));
   if (changed) await store.set('activity', list);
-  const nets = await networks();
   return list.map((a) => ({ ...a, explorer: nets.find((n) => n.id === a.chainId)?.explorer ?? null }));
 }
 
@@ -950,7 +991,40 @@ async function prices() {
     priceCache = { key, at: Date.now(), data: r.coins };
   }
   const c = priceCache.data;
-  return { native: c[nativeKey]?.price ?? null, tokens: Object.fromEntries(tokens.map((tk) => [tk.address, c[`${slug}:${tk.address.toLowerCase()}`]?.price ?? null])) };
+  return remember('prices', s, { native: c[nativeKey]?.price ?? null, tokens: Object.fromEntries(tokens.map((tk) => [tk.address, c[`${slug}:${tk.address.toLowerCase()}`]?.price ?? null])) });
+}
+
+/** The selected account's value in dollars on every network with prices: `{ usd, missing: [network names] }`, or null. */
+// shortcut: native coins and known tokens only, one node each; a network that does not answer is named, not guessed.
+async function totalAll() {
+  await ready;
+  if (!(await store.get('showPrices', true))) return null;
+  const { address } = await current();
+  const all = { chainId: 'all', address };
+  const old = await store.get(cacheKey('total', all));
+  if (old && Date.now() - old.at < 120_000) return old.value;
+  const nets = (await networks()).filter((n) => LLAMA_CHAIN[n.id] && !n.testnet && !n.local);
+  const missing = [];
+  const held = (await Promise.all(nets.map(async (net) => {
+    const s = { chainId: net.id, net, address };
+    try {
+      await detectTokens(s);
+      const tokens = ((await store.get('tokens', {}))[net.id] ?? []).filter((t) => !t.unverified);
+      const [native, raw] = await Promise.all([rpc(net.id, 'eth_getBalance', [address, 'latest'], { anyNode: true }),
+        tokenBalances(net.id, address, tokens.map((t) => t.address))]);
+      return [{ key: llamaKey(s, 'native'), raw: native, decimals: net.decimals }, ...tokens.map((t, i) => ({ key: llamaKey(s, t.address), raw: raw[i], decimals: t.decimals }))]
+        .filter((x) => x.key && x.raw && BigInt(x.raw) > 0n);
+    } catch { missing.push(net.name); return []; }
+  }))).flat();
+  const keys = [...new Set(held.map((x) => x.key))];
+  const coins = {};
+  for (let i = 0; i < keys.length; i += 80) { // the keys go in the URL
+    const r = await fetch(`https://coins.llama.fi/prices/current/${keys.slice(i, i + 80).join(',')}`, { signal: AbortSignal.timeout(8000) }).then((x) => x.json()).catch(() => null);
+    if (!r?.coins) return old?.value ?? null;
+    Object.assign(coins, r.coins);
+  }
+  const usd = held.reduce((sum, x) => sum + Number(core.format_units(BigInt(x.raw).toString(), x.decimals)) * (coins[x.key]?.price ?? 0), 0);
+  return remember('total', all, { usd, missing });
 }
 
 // ---------- portfolio: the selected account's USD value, recorded at most once an hour (core: portfolio.rs) ----------
@@ -1029,7 +1103,8 @@ async function valueHistory({ range }) {
   // A coin's price at the i-th step of the grid; its own series has the same steps, else its last known price.
   const priceAt = (x, i) => past[x.key]?.points[i]?.[1] ?? x.price;
   const estimate = grid.map(([t], i) => [t, Math.round(held.reduce((sum, x) => sum + x.amount * priceAt(x, i), 0) * 100) / 100]);
-  return { points: [...estimate, ...recorded], estimatedUntil: estimate.length ? firstRecorded : null };
+  const out = { points: [...estimate, ...recorded], estimatedUntil: estimate.length ? firstRecorded : null };
+  return range === '1w' ? remember('week', s, out) : out; // the assets screen's chart
 }
 
 // ---------- phishing sites (MetaMask's public eth-phishing-detect list, bundled) ----------
@@ -1585,6 +1660,7 @@ const handlers = {
   },
   balances: () => balances(),
   pulse: () => pulse(),
+  totalAll: () => totalAll(),
   async tokens() {
     const s = await current();
     return (await store.get('tokens', {}))[s.chainId] ?? [];
@@ -1594,12 +1670,12 @@ const handlers = {
     const s = await current();
     const info = await tokenInfo(s.chainId, address);
     if (!info) throw new Error(tr('bg.noToken', { address, network: s.net.name }));
-    const tokens = await store.get('tokens', {});
-    const list = (tokens[s.chainId] ??= []);
-    const own = list.find((t) => t.address.toLowerCase() === address.toLowerCase());
-    if (own) delete own.unverified; // added by hand: the user vouches for this contract
-    else list.push({ address: core.checksum_address(address), ...info });
-    await store.set('tokens', tokens);
+    await edit('tokens', (tokens) => {
+      const list = (tokens[s.chainId] ??= []);
+      const own = list.find((t) => t.address.toLowerCase() === address.toLowerCase());
+      if (own) delete own.unverified; // added by hand: the user vouches for this contract
+      else list.push({ address: core.checksum_address(address), ...info });
+    });
     const hidden = await store.get('hiddenTokens', {});
     hidden[s.chainId] = (hidden[s.chainId] ?? []).filter((a) => a !== address.toLowerCase());
     await store.set('hiddenTokens', hidden);
@@ -1607,9 +1683,7 @@ const handlers = {
   },
   async removeToken({ address }) {
     const s = await current();
-    const tokens = await store.get('tokens', {});
-    tokens[s.chainId] = (tokens[s.chainId] ?? []).filter((t) => t.address !== address);
-    await store.set('tokens', tokens);
+    await edit('tokens', (tokens) => { tokens[s.chainId] = (tokens[s.chainId] ?? []).filter((t) => t.address !== address); });
     // A removed token stays out: discovery would add it back while it has a balance.
     const hidden = await store.get('hiddenTokens', {});
     hidden[s.chainId] = [...new Set([...(hidden[s.chainId] ?? []), address.toLowerCase()])];
@@ -1684,10 +1758,11 @@ const handlers = {
     await handlers.selectAccount({ index });
     return { index };
   },
-  activity: ({ history } = {}) => activity(history),
+  activity: ({ history, from } = {}) => activity(history, from),
   historySource: async () => historySource(await current()),
-  cached: async ({ view }) => (['balances', 'activity', 'permissions'].includes(view) ? store.get(cacheKey(view, await current())) : null),
-  permissions: ({ sent } = {}) => scanPermissions(sent),
+  cached: async ({ view }) => (['balances', 'activity', 'permissions', 'prices', 'week'].includes(view) ? store.get(cacheKey(view, await current()))
+    : view === 'total' ? store.get(cacheKey(view, { chainId: 'all', address: (await current()).address })) : null),
+  permissions: ({ sent, from } = {}) => scanPermissions(sent, from),
   approvalSource: async () => approvalSource(await current()),
   // Address poisoning check for a typed recipient: does it imitate an address this account dealt with?
   async checkRecipient({ address }) {

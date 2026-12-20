@@ -122,6 +122,18 @@ pub fn is_unlimited(value: &str) -> Result<bool, JsError> {
     Ok(abi::is_unlimited(u256(value)?))
 }
 
+/// Multicall3 calldata reading `owner`'s balance of every token in the JSON list of addresses.
+#[wasm_bindgen]
+pub fn encode_balances(owner: &str, tokens_json: &str) -> Result<String, JsError> {
+    Ok(format!("0x{}", hex::encode(abi::encode_balances(owner.parse().map_err(err)?, &parse::<Vec<_>>(tokens_json)?))))
+}
+
+/// JSON list of hex balances, null where a token gave none.
+#[wasm_bindgen]
+pub fn decode_balances(ret_hex: &str) -> Result<String, JsError> {
+    json(&abi::decode_balances(&hex::decode(ret_hex).map_err(err)?).map_err(err)?)
+}
+
 #[wasm_bindgen]
 pub fn encode_transfer(to: &str, amount: &str) -> Result<String, JsError> {
     Ok(abi::encode_transfer(addr(to)?, u256(amount)?).to_string())

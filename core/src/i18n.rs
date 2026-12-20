@@ -92,7 +92,7 @@ mod tests {
         assert!(set_locale("pt-BR"));
         assert_eq!(t("check.recipient.ok", &[]), parse(LANGUAGES[1].2)["check.recipient.ok"]);
         assert!(!set_locale("xx"));
-        assert_eq!(tr!("check.network.ok", chain = 5), "RPC confirms chain 5.");
+        assert_eq!(tr!("check.network.ok", chain = 5), "Connected to the right network (chain 5).");
         assert_eq!(t("no.such.key", &[]), "no.such.key");
     }
 }
