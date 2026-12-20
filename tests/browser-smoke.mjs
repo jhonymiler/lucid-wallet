@@ -436,8 +436,9 @@ try {
     ['activity', `document.querySelectorAll('nav.tabs button')[3].click()`],
     ['tx', `document.querySelector('.tx-row').click()`],
     ['ledger', `document.querySelectorAll('.selector')[1].click(); [...document.querySelectorAll('.list-row')].find(b => b.textContent.includes('Ledger (experimental)')).click()`],
-    ['entropy (new phrase)', `document.querySelectorAll('.selector')[1].click(); [...document.querySelectorAll('.list-row')].find(b => b.textContent.includes('Create a new recovery phrase')).click()`],
-    ['phrase', `[...document.querySelectorAll('button')].find(b => b.textContent.includes('Skip / continue')).click()`],
+    ['phrase', `document.querySelectorAll('.selector')[1].click(); [...document.querySelectorAll('.list-row')].find(b => b.textContent.includes('Create a new recovery phrase')).click()`],
+    ['entropy (advanced)', `[...document.querySelectorAll('button')].find(b => b.textContent.startsWith('Advanced')).click()`],
+    ['phrase (advanced)', `[...document.querySelectorAll('button')].find(b => b.textContent.includes('Skip / continue')).click()`],
     ['backup (check)', `document.querySelector('.checkbox input').click(); [...document.querySelectorAll('footer button, button')].reverse().find(b => b.textContent.trim() === 'Continue').click()`],
   ];
   await panel.eval(`window.csp = []; document.addEventListener('securitypolicyviolation', (e) => csp.push(e.violatedDirective + ' ' + e.blockedURI)); true`);
