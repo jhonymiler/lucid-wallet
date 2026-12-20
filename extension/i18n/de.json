@@ -697,7 +697,6 @@
   "chart.low": "Tief {value}",
   "chart.high": "Hoch {value}",
   "chart.estimated": "Vor {date} ist die Linie eine Schätzung: dein heutiger Bestand zu früheren Preisen.",
-  "assets.totalPortfolio": "Portfolio gesamt",
   "header.network": "Netzwerk wählen: {name}",
   "chart.value": "Portfoliowert",
   "chart.dataTitle": "Ungefähre Marktdaten",
@@ -709,5 +708,8 @@
   "assets.unverifiedText": "Diese Token gingen auf diesem Konto ein oder aus, aber Lucid kennt sie nicht. Jeder kann einen Token mit beliebigem Namen senden: Folgen Sie keinen Links in Namen und prüfen Sie den Vertrag vor der Nutzung.",
   "net.tabMain": "Mainnets",
   "entropy.words": "{n} Wörter",
-  "phrase.advanced": "Erweitert: 24 Wörter oder eigener Zufall"
+  "phrase.advanced": "Erweitert: 24 Wörter oder eigener Zufall",
+  "assets.totalAll": "Gesamt in allen Netzwerken",
+  "assets.totalNetwork": "Gesamt in {network}",
+  "assets.totalMissing": "Keine Antwort, daher nicht mitgezählt: {names}"
 }

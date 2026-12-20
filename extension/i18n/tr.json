@@ -697,7 +697,6 @@
   "chart.low": "En düşük {value}",
   "chart.high": "En yüksek {value}",
   "chart.estimated": "{date} öncesi bir tahmindir: bugün sahip olduklarınız, geçmiş fiyatlarla.",
-  "assets.totalPortfolio": "Toplam portföy",
   "header.network": "Ağ seç: {name}",
   "chart.value": "Portföy değeri",
   "chart.dataTitle": "Yaklaşık piyasa verisi",
@@ -709,5 +708,8 @@
   "assets.unverifiedText": "Bu tokenler bu hesaba girdi veya hesaptan çıktı, ancak Lucid onları tanımıyor. Herkes istediği adla token gönderebilir: adlardaki bağlantıları açmayın ve kullanmadan önce sözleşmeyi kontrol edin.",
   "net.tabMain": "Ana ağlar",
   "entropy.words": "{n} kelime",
-  "phrase.advanced": "Gelişmiş: 24 kelime veya kendi rastgeleliğiniz"
+  "phrase.advanced": "Gelişmiş: 24 kelime veya kendi rastgeleliğiniz",
+  "assets.totalAll": "Tüm ağlardaki toplam",
+  "assets.totalNetwork": "{network} toplamı",
+  "assets.totalMissing": "Yanıt vermediği için sayılmadı: {names}"
 }

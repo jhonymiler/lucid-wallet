@@ -10,6 +10,9 @@ let st = null;
 let current = { name: 'assets', arg: null };
 let lastBalances = null;
 let lastTotal = null; // the last dollar total shown, and whose
+const holder = () => `${st.chainId}:${st.account?.address}`;
+// Everything with a value belongs to one network: its name goes next to the title.
+const onNetwork = (title) => `${title} · ${st.network.name}`;
 let windowId = null;
 let LANGS = [];
 api.windows?.getCurrent?.().then((w) => { windowId = w.id; }).catch(() => {});
@@ -19,7 +22,9 @@ const TABS = [['assets', 'wallet', 'tab.assets'], ['send', 'send', 'tab.send'], 
 
 // ---------- shell ----------
 async function render() {
+  const was = st && holder();
   st = await call('state');
+  if (st.account && was !== holder()) lastBalances = null; // another network or account: its numbers are not these
   if (!st.hasVault) return onboarding(welcome, true);
   if (st.locked) return onboarding(lockedView, true);
   show(current.name, current.arg);
@@ -328,24 +333,30 @@ const sourceDetails = (v) => h('details', {}, h('summary', {}, t('bal.details'))
 // Show at most 6 decimals in lists; the exact value stays in the verification details.
 const usd = (v) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: v !== 0 && Math.abs(v) < 1 ? 4 : 2 }).format(v);
 
-/** Fills the "≈ $" slots after the verified balances are on screen; prices never delay them. */
+/** Fills the "≈ $" slots: the last prices at once, then today's. Prices never delay the balances. */
 async function showPrices(b, slots) {
-  const p = await call('prices').catch(() => null);
-  if (!p) return;
-  const val = (display, price) => (display == null || price == null ? null : Number(display) * price);
-  const native = val(b.native.display, p.native);
-  if (native != null) slots.native.textContent = t('price.approx', { value: usd(native) });
-  let total = native ?? 0, any = native != null;
-  // A balance that could not be read would make the total look smaller than it is: no total then.
-  const unread = (p.native != null && b.native.display == null) || b.tokens.some((tk) => tk.display == null && p.tokens[tk.address] != null);
-  for (const tk of b.tokens) {
-    const v = val(tk.display, p.tokens[tk.address]);
-    if (v == null) continue;
-    slots[tk.address].textContent = t('price.approx', { value: usd(v) });
-    total += v;
-    any = true;
-  }
-  if (any && !unread) slots.total(usd(total));
+  const draw = (p) => {
+    if (!p) return;
+    const val = (display, price) => (display == null || price == null ? null : Number(display) * price);
+    const native = val(b.native.display, p.native);
+    if (native != null) slots.native.textContent = t('price.approx', { value: usd(native) });
+    let total = native ?? 0, any = native != null;
+    // A balance that could not be read would make the total look smaller than it is: no total then.
+    const unread = (p.native != null && b.native.display == null) || b.tokens.some((tk) => tk.display == null && p.tokens[tk.address] != null);
+    for (const tk of b.tokens) {
+      const v = val(tk.display, p.tokens[tk.address]);
+      if (v == null) continue;
+      slots[tk.address].textContent = t('price.approx', { value: usd(v) });
+      total += v;
+      any = true;
+    }
+    if (any && !unread) slots.total(usd(total));
+  };
+  const asked = holder();
+  const old = await call('cached', { view: 'prices' }).catch(() => null);
+  if (asked === holder()) draw(old?.value);
+  const now = await call('prices').catch(() => null);
+  if (asked === holder()) draw(now);
 }
 
 const fmtAmount = (d) => { const [i, f = ''] = String(d).split('.'); if (i === '0' && /^0{6}0*[1-9]/.test(f)) return '<0.000001'; return f ? `${i}.${f.slice(0, 6).replace(/0+$/, '') || '0'}` : i; };
@@ -372,7 +383,7 @@ async function followAssets(body) {
       try {
         const urls = await call('historySource');
         // The indexer knows every token of this account; the background lists the new ones.
-        if (historyDue(urls)) await call('activity', { history: await fetchHistory(urls) });
+        if (historyDue(urls)) await call('activity', { history: await fetchHistory(urls), from: urls[0] });
         const p = await call('pulse');
         if (!body.isConnected) return;
         if (p.chainId !== st.chainId || p.address !== st.account.address) return render(); // changed by a site or another window
@@ -410,25 +421,27 @@ function renderAssets(body, b, staleAt = null) {
     : h('div', { class: 'grow' }, h('strong', {}, name), h('small', {}, note)));
   const label = h('div', { class: 'overline' }, t('bal.native', { symbol: b.native.symbol }));
   const headline = h('div', { class: 'balance-number' }, b.native.display == null ? '—' : fmtAmount(b.native.display), ' ', h('span', {}, b.native.symbol));
-  const holder = `${st.chainId}:${st.account.address}`;
   const total = (value) => {
-    lastTotal = { holder, value };
-    label.textContent = t('assets.totalPortfolio');
+    lastTotal = { holder: holder(), value };
+    label.textContent = t('assets.totalNetwork', { network: st.network.name });
     headline.textContent = t('price.approx', { value });
     headline.title = t('price.source');
   };
+  const everywhere = h('div', { class: 'total-all', hidden: true });
+  if (st.showPrices) showTotalAll(everywhere, !staleAt);
   const slots = { total, native: h('small', { class: 'price' }) };
-  if (st.showPrices && lastTotal?.holder === holder) total(lastTotal.value); // no jump from coin to dollars on each redraw
+  if (st.showPrices && lastTotal?.holder === holder()) total(lastTotal.value); // no jump from coin to dollars on each redraw
   for (const tk of b.tokens) slots[tk.address] = h('small', { class: 'price' });
   fill(body, 
     intro(t('tab.assets'), t('assets.text')),
+    everywhere,
     staleAt ? staleNote(staleAt) : null,
     balanceCard(b.native, headline, label, () => show('assets')),
     h('div', { class: 'row quick-actions' },
       st.account.watch ? null : h('button', { class: 'btn primary grow', onclick: () => show('send') }, icon('send'), t('tab.send')),
       h('button', { class: 'btn grow', onclick: () => show('receive') }, icon('receive'), t('receive.title')),
       h('button', { class: 'btn grow', onclick: () => show('requests') }, icon('request'), t('request.action'))),
-    st.showPrices && !staleAt ? miniChart() : null,
+    st.showPrices ? miniChart() : null,
     h('div', { class: 'stack tight' },
         h('div', { class: 'row between' }, h('h3', {}, t('assets.tokens')), h('small', {}, t('assets.count', { count: b.tokens.length + 1 }))),
         h('div', { class: 'asset-list' },
@@ -446,6 +459,23 @@ function renderAssets(body, b, staleAt = null) {
     b.tokens.length ? null : h('small', { class: 'center' }, t('assets.emptyText')),
     addToken);
   if (st.showPrices) showPrices(b, slots);
+}
+
+/** The one number that crosses networks: what the account holds on all of them, in dollars. */
+async function showTotalAll(slot, fresh) {
+  const draw = (r) => {
+    if (!r) return;
+    fill(slot, h('div', { class: 'row between' }, h('span', {}, t('assets.totalAll')), h('strong', { title: t('price.source') }, t('price.approx', { value: usd(r.usd) }))),
+      r.missing.length ? h('small', {}, t('assets.totalMissing', { names: r.missing.join(', ') })) : null);
+    slot.hidden = false;
+  };
+  const old = await call('cached', { view: 'total' }).catch(() => null);
+  if (old) draw(old.value);
+  else { // the first time takes a few seconds: hold the place
+    fill(slot, h('div', { class: 'row between' }, h('span', {}, t('assets.totalAll')), h('strong', {}, '…')));
+    slot.hidden = false;
+  }
+  if (fresh) draw(await call('totalAll').catch(() => null));
 }
 
 // ---------- send + review ----------
@@ -500,7 +530,7 @@ async function sendView(body, setFooter, pre) {
   syncAvail();
   const out = h('div');
   fill(body, 
-    intro(t('tab.send'), t('send.text')),
+    intro(onNetwork(t('tab.send')), t('send.text')),
     h('div', { class: 'stack' },
       h('label', { class: 'field' }, t('send.asset'), asset),
       h('label', { class: 'field' }, t('send.recipient'), to, who,
@@ -584,7 +614,7 @@ async function permissionsView(body) {
   let scan;
   try {
     const src = await call('approvalSource');
-    scan = await call('permissions', { sent: src ? await fetchPages(src) : null });
+    scan = await call('permissions', { sent: src ? await fetchPages(src) : null, from: src });
   } catch (e) {
     if (!body.isConnected) return;
     return old ? body.append(errorBox(e)) : fill(body, intro(t('tab.permissions'), t('perm.text')), errorBox(e), sites);
@@ -603,7 +633,7 @@ function renderPermissions(body, scan, sites, staleAt = null) {
     staleAt ? staleNote(staleAt) : null,
     scan.items.length
       ? h('div', { class: 'stack tight' },
-        h('div', { class: 'row between' }, h('h3', {}, t('perm.approvals')), h('small', {}, t('perm.activeCount', { count: scan.items.length }))),
+        h('div', { class: 'row between' }, h('h3', {}, onNetwork(t('perm.approvals'))), h('small', {}, t('perm.activeCount', { count: scan.items.length }))),
         h('div', { class: 'asset-list' }, scan.items.map((it) => h('div', { class: 'approval' },
           h('div', { class: 'row' }, coin(it.symbol ?? '?', '', tokenLogo(st.chainId, it.token)),
             h('div', { class: 'grow' }, h('strong', {}, it.symbol ?? t(it.kind === 'nft' ? 'perm.collection' : 'perm.unknownToken')), h('small', { class: 'truncate block' }, mono(it.spender))),
@@ -613,7 +643,7 @@ function renderPermissions(body, scan, sites, staleAt = null) {
             h('button', { class: 'btn danger small', onclick: () => revoke(body, it) }, t('perm.revoke')))))),
         coverage)
       : h('div', { class: 'stack tight' },
-        h('div', { class: 'empty' }, h('span', { class: 'coin' }, icon('shield')), h('strong', {}, t('perm.emptyTitle')),
+        h('div', { class: 'empty' }, h('span', { class: 'coin' }, icon('shield')), h('strong', {}, onNetwork(t('perm.emptyTitle'))),
           h('p', {}, scan.from === 0 || scan.history ? t('perm.emptyFull') : t('perm.emptyPartial'))),
         scan.from === 0 ? null : coverage),
     sites);
@@ -681,13 +711,13 @@ async function activityView(body, _footer, _arg, again = false) {
   clearTimeout(poll);
   const old = again ? null : await call('cached', { view: 'activity' });
   if (old) renderActivity(body, old.value, old.at);
-  else if (!again) fill(body, intro(t('tab.activity'), t('activity.text')), skeleton(t('confirm.loading')));
+  else if (!again) fill(body, intro(onNetwork(t('tab.activity')), t('activity.text')), skeleton(t('confirm.loading')));
   let list = await call('activity');
   if (!body.isConnected) return;
   const urls = await call('historySource');
   if (historyDue(urls)) {
     if (old) renderActivity(body, list, old.at);
-    list = await call('activity', { history: await fetchHistory(urls) });
+    list = await call('activity', { history: await fetchHistory(urls), from: urls[0] });
     if (!body.isConnected) return;
   }
   renderActivity(body, list);
@@ -719,7 +749,7 @@ function renderActivity(body, list, staleAt = null) {
       a.status === 'dropped' ? h('p', {}, t('activity.droppedNote')) : null,
       a.status === 'failed' ? h('p', {}, t('activity.failedNote')) : null));
   };
-  fill(body, intro(t('tab.activity'), t('activity.text')),
+  fill(body, intro(onNetwork(t('tab.activity')), t('activity.text')),
     staleAt ? staleNote(staleAt) : null,
     list.length ? chips : null,
     shown.length
@@ -1325,13 +1355,14 @@ function valueChange(points) {
 /** The week's line on the assets screen; opens the chart. Stays hidden without at least two points. */
 function miniChart() {
   const card = h('button', { class: 'mini-chart', hidden: true, title: t('chart.open'), onclick: () => show('chart') });
-  call('valueHistory', { range: '1w' }).then((r) => {
+  const draw = (r) => {
     if (!card.isConnected || !(r?.points?.length >= 2)) return;
     const [kind, change] = valueChange(r.points);
-    fill(card, h('div', { class: 'row between' }, h('small', {}, t('chart.title')), h('small', { class: `badge ${kind}` }, `${change} · ${t('chart.range.1w')}`)),
+    fill(card, h('div', { class: 'row between' }, h('small', {}, onNetwork(t('chart.title'))), h('small', { class: `badge ${kind}` }, `${change} · ${t('chart.range.1w')}`)),
       lineChart(r.points, kind, 56));
     card.hidden = false;
-  }).catch(() => {});
+  };
+  call('cached', { view: 'week' }).then((old) => { draw(old?.value); return call('valueHistory', { range: '1w' }); }).then(draw).catch(() => {});
   return card;
 }
 const RANGES = ['1d', '1w', '1m', '1y'];
@@ -1344,7 +1375,7 @@ async function chartView(body, setFooter, arg) {
     RANGES.map((r) => h('button', { class: `btn small${r === range ? ' primary' : ''}`, 'aria-pressed': String(r === range), onclick: () => open({ range: r }) }, t(`chart.range.${r}`))));
   const assets = [{ address: 'native', symbol: st.network.symbol }, ...(lastBalances?.tokens ?? [])];
   const pick = h('div', { class: 'chips', role: 'tablist', 'aria-label': t('chart.subject') },
-    chip(!token, t('chart.title'), () => open({ token: null, symbol: '' })),
+    chip(!token, onNetwork(t('chart.title')), () => open({ token: null, symbol: '' })),
     assets.map((tk) => chip(token === tk.address, tk.symbol, () => open({ token: tk.address, symbol: tk.symbol }))));
   const out = h('div', { class: 'chart-card' }, skeleton(t('assets.loading')));
   fill(body, intro(token ? t('chart.price', { symbol }) : t('chart.title'), token ? t('chart.priceText') : t('chart.text')), pick, out, ranges,

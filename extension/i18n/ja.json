@@ -697,7 +697,6 @@
   "chart.low": "安値 {value}",
   "chart.high": "高値 {value}",
   "chart.estimated": "{date} より前は推定値です：現在の保有量を過去の価格で計算しています。",
-  "assets.totalPortfolio": "ポートフォリオ合計",
   "header.network": "ネットワークを選択: {name}",
   "chart.value": "ポートフォリオの評価額",
   "chart.dataTitle": "概算の市場データ",
@@ -709,5 +708,8 @@
   "assets.unverifiedText": "これらのトークンはこのアカウントで入出金がありましたが、Lucid の既知のトークンではありません。誰でも好きな名前のトークンを送れます。名前に含まれるリンクは開かず、使う前にコントラクトを確認してください。",
   "net.tabMain": "メインネット",
   "entropy.words": "{n} 語",
-  "phrase.advanced": "詳細設定: 24 語または独自のランダム入力"
+  "phrase.advanced": "詳細設定: 24 語または独自のランダム入力",
+  "assets.totalAll": "全ネットワークの合計",
+  "assets.totalNetwork": "{network} の合計",
+  "assets.totalMissing": "応答がなく合計に含まれていません: {names}"
 }

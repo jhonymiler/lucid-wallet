@@ -697,7 +697,6 @@
   "chart.low": "최저 {value}",
   "chart.high": "최고 {value}",
   "chart.estimated": "{date} 이전은 추정치입니다: 현재 보유량을 과거 가격으로 계산했습니다.",
-  "assets.totalPortfolio": "포트폴리오 합계",
   "header.network": "네트워크 선택: {name}",
   "chart.value": "포트폴리오 가치",
   "chart.dataTitle": "대략적인 시장 데이터",
@@ -709,5 +708,8 @@
   "assets.unverifiedText": "이 계정에서 입출금된 토큰이지만 Lucid가 알지 못하는 토큰입니다. 누구나 원하는 이름으로 토큰을 보낼 수 있습니다. 이름에 있는 링크를 열지 말고, 사용하기 전에 컨트랙트를 확인하세요.",
   "net.tabMain": "메인넷",
   "entropy.words": "{n}개 단어",
-  "phrase.advanced": "고급: 24개 단어 또는 직접 만든 무작위성"
+  "phrase.advanced": "고급: 24개 단어 또는 직접 만든 무작위성",
+  "assets.totalAll": "모든 네트워크 합계",
+  "assets.totalNetwork": "{network} 합계",
+  "assets.totalMissing": "응답이 없어 합계에서 제외됨: {names}"
 }

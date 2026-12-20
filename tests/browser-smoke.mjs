@@ -412,6 +412,19 @@ try {
   await replaceFlow('cancel');
   console.log('ok speed up and cancel replace a pending transaction');
 
+  // History fetched for one network and delivered after a switch must not show, or list its tokens, on the new one.
+  await call('switchChain', { id: 8453 });
+  const [own] = await call('historySource');
+  const late = [{ items: [] }, { items: [{ transaction_hash: '0x' + 'ab'.repeat(32), from: { hash: other }, to: { hash: me }, timestamp: '2026-01-01T00:00:00Z',
+    total: { value: '5000000', decimals: '6' }, token: { address_hash: '0x' + '12'.repeat(20), symbol: 'LATE', decimals: '6', type: 'ERC-20' } }] }, []];
+  const isLate = (x) => x.hash === late[1].items[0].transaction_hash;
+  await call('activity', { history: late, from: own.replace('base.', 'eth.') });
+  assert.ok(!(await call('activity')).some(isLate) && !(await call('tokens')).some((x) => x.symbol === 'LATE'), "another network's history was accepted");
+  assert.ok((await call('activity', { history: late, from: own })).some(isLate));
+  await call('switchChain', { id: 1337 });
+  assert.ok(!(await call('activity')).some(isLate));
+  console.log('ok activity and tokens stay on their network');
+
   // Prices: none for local/testnets; on mainnet they need internet, so only reported, not asserted.
   assert.equal(await call('prices'), null);
   await call('switchChain', { id: 1 });

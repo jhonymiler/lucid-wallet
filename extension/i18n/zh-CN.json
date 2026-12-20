@@ -697,7 +697,6 @@
   "chart.low": "最低 {value}",
   "chart.high": "最高 {value}",
   "chart.estimated": "{date} 之前为估算值：按过去的价格计算您当前的持仓。",
-  "assets.totalPortfolio": "资产组合总额",
   "header.network": "选择网络：{name}",
   "chart.value": "资产组合价值",
   "chart.dataTitle": "近似市场数据",
@@ -709,5 +708,8 @@
   "assets.unverifiedText": "这些代币曾转入或转出此账户,但 Lucid 不认识它们。任何人都可以用任意名称发送代币:请勿打开名称中的链接,使用前请核对合约。",
   "net.tabMain": "主网",
   "entropy.words": "{n} 个单词",
-  "phrase.advanced": "高级：24 个单词或自定义随机性"
+  "phrase.advanced": "高级：24 个单词或自定义随机性",
+  "assets.totalAll": "所有网络总额",
+  "assets.totalNetwork": "{network} 总额",
+  "assets.totalMissing": "未响应，未计入总额：{names}"
 }

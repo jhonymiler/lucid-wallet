@@ -697,7 +697,6 @@
   "chart.low": "Plus bas {value}",
   "chart.high": "Plus haut {value}",
   "chart.estimated": "Avant le {date}, la courbe est une estimation : ce que vous détenez aujourd’hui, aux prix passés.",
-  "assets.totalPortfolio": "Total du portefeuille",
   "header.network": "Choisir le réseau : {name}",
   "chart.value": "Valeur du portefeuille",
   "chart.dataTitle": "Données de marché approximatives",
@@ -709,5 +708,8 @@
   "assets.unverifiedText": "Ces jetons sont entrés ou sortis de ce compte, mais Lucid ne les connaît pas. N’importe qui peut envoyer un jeton portant n’importe quel nom : ne suivez pas les liens dans les noms et vérifiez le contrat avant usage.",
   "net.tabMain": "Principaux",
   "entropy.words": "{n} mots",
-  "phrase.advanced": "Avancé : 24 mots ou votre propre aléa"
+  "phrase.advanced": "Avancé : 24 mots ou votre propre aléa",
+  "assets.totalAll": "Total sur tous les réseaux",
+  "assets.totalNetwork": "Total sur {network}",
+  "assets.totalMissing": "Sans réponse, donc non comptés : {names}"
 }

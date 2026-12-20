@@ -486,3 +486,7 @@ svg.chart-line.danger{color:var(--danger)}
 .portfolio>.portfolio-total{display:block}
 /* Bundled network logos are full-colour: no blend, which the design's glyph logos use and which hides colour on dark. */
 .network-logo-image{mix-blend-mode:normal!important;filter:none!important}
+/* The account's total over every network, above the selected network's card. */
+.total-all{padding:0 4px}
+.total-all:not([hidden]){display:grid;gap:4px}
+.total-all strong{font-size:17px;font-variant-numeric:tabular-nums}
